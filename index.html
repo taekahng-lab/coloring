@@ -50,6 +50,31 @@
   .catcard .em { font-size:56px; line-height:1; }
   .catcard .nm { font-size:22px; color:#5b6b7b; }
   .catcard .cnt { font-size:14px; color:#a5b3c0; }
+  #b-gallery {
+    margin:0 auto 6px; display:flex; align-items:center; gap:8px;
+    font-size:19px; color:#5b6b7b; background:#fff;
+    border:3px solid #ffe0b2; border-radius:18px; padding:8px 20px;
+    box-shadow:0 3px 0 #e3d9c8;
+  }
+  #b-gallery:active { transform:scale(.96); }
+  #gallist {
+    flex:1; overflow-y:auto; padding:10px 16px 30px;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px;
+    align-content:start;
+  }
+  .galcard { background:#fff; border-radius:18px; padding:6px; border:3px solid #ffe0b2; box-shadow:0 4px 0 #e3d9c8; }
+  .galcard img { width:100%; border-radius:12px; display:block; pointer-events:none; }
+  .galcard .nm { font-size:15px; color:#5b6b7b; text-align:center; padding:3px 0 2px; }
+  #gal-empty { text-align:center; color:#a5b3c0; font-size:18px; padding:40px 20px; grid-column:1/-1; }
+  #gal-ov { position:fixed; inset:0; background:rgba(60,40,80,.55); display:none;
+    align-items:center; justify-content:center; z-index:55; flex-direction:column; gap:14px; }
+  #gal-ov.on { display:flex; }
+  #gal-ov img { max-width:86vw; max-height:62vh; border-radius:18px; background:#fff; border:5px solid #ffd54f; }
+  #toast { position:fixed; top:18px; left:50%; transform:translateX(-50%);
+    background:#fff; border:3px solid #ffd54f; border-radius:16px; padding:10px 22px;
+    font-size:18px; color:#5b6b7b; z-index:70; opacity:0; transition:opacity .3s;
+    pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,.15); }
+  #toast.on { opacity:1; }
 
   /* ---------- 그림 목록 ---------- */
   #catbar { display:flex; align-items:center; gap:8px; padding:10px 12px 4px; }
@@ -89,7 +114,7 @@
   }
   #stage svg { display:block; position:absolute; left:0; top:0; width:100%; height:100%; }
   #paint { position:absolute; left:0; top:0; width:100%; height:100%; }
-  #lines { pointer-events:none; }
+  #lines { pointer-events:none; mix-blend-mode:multiply; }
 
   /* ---------- 도구 + 팔레트 ---------- */
   #bottom { padding:4px 10px calc(10px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:6px; }
@@ -141,8 +166,31 @@
 <div id="home" class="screen on">
   <h1>🎨 색칠공부 🖍️</h1>
   <div class="sub">어떤 그림을 색칠할까요? 좋아하는 종류를 골라 보세요!</div>
+  <button id="b-gallery">🖼️ 내 그림 보관함 <span id="galcnt"></span></button>
   <div id="cats"></div>
 </div>
+
+<!-- 내 그림 보관함 -->
+<div id="galview" class="screen">
+  <div id="catbar">
+    <button class="tbtn" id="b-galback">🏠<small>처음으로</small></button>
+    <div style="flex:1;text-align:center;font-size:clamp(22px,4vw,30px);color:#ff6f61;">🖼️ 내 그림</div>
+    <div style="width:58px"></div>
+  </div>
+  <div id="gallist"></div>
+</div>
+
+<!-- 그림 크게 보기 -->
+<div id="gal-ov">
+  <img id="gal-img" alt="">
+  <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button class="obtn" id="b-gal-close">닫기</button>
+    <button class="obtn warm" id="b-gal-dl">📥 내려받기</button>
+    <button class="obtn" style="background:#90a4ae;box-shadow:0 4px 0 #6d828e;" id="b-gal-del">🗑️ 삭제</button>
+  </div>
+</div>
+
+<div id="toast"></div>
 
 <!-- 그림 목록 -->
 <div id="catview" class="screen">
@@ -221,6 +269,8 @@ const pick=(g,arr)=>arr[Math.floor(g()*arr.length)];
 
 const BG=`<rect class="r" x="0" y="0" width="400" height="400" stroke="none"/>`;
 function poly(pts,extra='class="r"'){return `<path ${extra} d="M${pts.map(p=>N(p[0])+','+N(p[1])).join(' L')} Z"/>`;}
+function triIn(pts,k=0.52){const cx=(pts[0][0]+pts[1][0]+pts[2][0])/3, cy=(pts[0][1]+pts[1][1]+pts[2][1])/3;
+  return pts.map(p=>[cx+(p[0]-cx)*k, cy+(p[1]-cy)*k]);}
 function star(cx,cy,R1,r1,n=5,rot=-90,extra='class="r"'){
   const pts=[];
   for(let i=0;i<n*2;i++){const a=(rot+i*180/n)*Math.PI/180;const rr=i%2?r1:R1;pts.push([cx+rr*Math.cos(a),cy+rr*Math.sin(a)]);}
@@ -280,7 +330,7 @@ function face(g,ears,o={}){
   if(!o.noEyes)s+=eyes(158,242,hy-30);
   s+=o.mouth||`<path d="M200,${hy+36} L200,${hy+52}" fill="none"/><path d="M200,${hy+52} Q186,${hy+65} 172,${hy+56}" fill="none"/><path d="M200,${hy+52} Q214,${hy+65} 228,${hy+56}" fill="none"/>`;
   s+=cheeks(g,200-hr+34,200+hr-34,hy+26);
-  if(g()<0.3)s+=bow(g,200+(g()<0.5?-1:1)*R(g,0,60),hy-hr+8);
+  if(!o.noBow&&g()<0.3)s+=bow(g,200,hy+hr-2);
   return s;
 }
 const A={
@@ -291,8 +341,8 @@ const A={
  },{patch:true,after:(g2,hr,hy)=>g2()<0.6?`<ellipse class="r" cx="200" cy="${hy+92}" rx="20" ry="14"/>`:''})}),
  cat:g=>({n:'고양이',s:face(g,(g2,hr,hy)=>{
    const t=hy-hr+38, e=R(g2,55,75);
-   return `<path class="r" d="M112,${N(t+18)} L128,${N(t-e)} L192,${N(t-14)} Z"/><path class="r" d="M288,${N(t+18)} L272,${N(t-e)} L208,${N(t-14)} Z"/>
-   <path class="r" d="M130,${N(t+2)} L140,${N(t-e+28)} L172,${N(t-16)} Z"/><path class="r" d="M270,${N(t+2)} L260,${N(t-e+28)} L228,${N(t-16)} Z"/>`;
+   const L=[[112,t+18],[128,t-e],[192,t-14]], Rt=L.map(p=>[400-p[0],p[1]]);
+   return poly(L)+poly(Rt)+poly(triIn(L))+poly(triIn(Rt));
  },{mrx:56,mry:38,
    nose:`<path d="M187,250 L213,250 L200,264 Z" fill="#f48fb1"/>`,
    mouth:`<path d="M200,264 L200,276 M200,276 Q186,288 172,280 M200,276 Q214,288 228,280" fill="none"/>
@@ -337,8 +387,8 @@ const A={
  },
  fox:g=>({n:'여우',s:face(g,(g2,hr,hy)=>{
    const t=hy-hr+38, e=R(g2,80,100);
-   return `<path class="r" d="M108,${N(t+22)} L130,${N(t-e)} L200,${N(t-10)} Z"/><path class="r" d="M292,${N(t+22)} L270,${N(t-e)} L200,${N(t-10)} Z"/>
-   <path class="r" d="M128,${N(t+6)} L140,${N(t-e+34)} L184,${N(t-12)} Z"/><path class="r" d="M272,${N(t+6)} L260,${N(t-e+34)} L216,${N(t-12)} Z"/>`;
+   const L=[[108,t+22],[130,t-e],[200,t-10]], Rt=L.map(p=>[400-p[0],p[1]]);
+   return poly(L)+poly(Rt)+poly(triIn(L))+poly(triIn(Rt));
  },{mrx:45,mry:32})}),
  lion:g=>{
    let s=deco(g); const hy=228;
@@ -408,8 +458,8 @@ const A={
    mouth:smile(200,282,14)})}),
  wolf:g=>({n:'늑대',s:face(g,(g2,hr,hy)=>{
    const t=hy-hr+36;
-   return `<path class="r" d="M118,${N(t+24)} L126,${N(t-78)} L196,${N(t-8)} Z"/><path class="r" d="M282,${N(t+24)} L274,${N(t-78)} L204,${N(t-8)} Z"/>
-   <path class="r" d="M136,${N(t+8)} L142,${N(t-48)} L184,${N(t-10)} Z"/><path class="r" d="M264,${N(t+8)} L258,${N(t-48)} L216,${N(t-10)} Z"/>`;
+   const L=[[118,t+24],[126,t-78],[196,t-8]], Rt=L.map(p=>[400-p[0],p[1]]);
+   return poly(L)+poly(Rt)+poly(triIn(L))+poly(triIn(Rt));
  },{mrx:52,mry:40,
    after:(g2,hr,hy)=>`<path d="M${N(200-hr+8)},${hy+38} L${N(200-hr+36)},${hy+28} L${N(200-hr+16)},${hy+58} Z" fill="#fff"/>
    <path d="M${N(200+hr-8)},${hy+38} L${N(200+hr-36)},${hy+28} L${N(200+hr-16)},${hy+58} Z" fill="#fff"/>`})}),
@@ -550,7 +600,7 @@ const A={
    <path class="r" d="M244,${N(t)} Q268,${N(t-52)} 242,${N(t-84)} Q222,${N(t-70)} 228,${N(t-30)} L232,${N(t-4)} Z"/>
    <ellipse class="r" cx="${N(200-hr-4)}" cy="${hy-10}" rx="30" ry="15" transform="rotate(30 ${N(200-hr-4)} ${hy-10})"/>
    <ellipse class="r" cx="${N(200+hr+4)}" cy="${hy-10}" rx="30" ry="15" transform="rotate(-30 ${N(200+hr+4)} ${hy-10})"/>`;
- },{after:(g2,hr,hy)=>`<path class="r" d="M182,${N(hy+hr-22)} Q200,${N(hy+hr+36)} 218,${N(hy+hr-22)} Z"/>`,
+ },{noBow:true,after:(g2,hr,hy)=>`<path class="r" d="M182,${N(hy+hr-22)} Q200,${N(hy+hr+36)} 218,${N(hy+hr-22)} Z"/>`,
    mouth:smile(200,292,13)})}),
  llama:g=>({n:'라마',s:face(g,(g2,hr,hy)=>{
    const t=hy-hr;
@@ -2437,10 +2487,11 @@ const COLORS=['#e53935','#f06292','#ff8ab5','#fb8c00','#ffb74d','#fdd835','#fff5
 '#8d6e63','#d7ccc8','#90a4ae','#37474f','#ffffff'];
 let curCat=-1, curPic=-1, color=COLORS[0], tool='crayon', brush=14, undoStack=[];
 const $=s=>document.querySelector(s);
-const home=$('#home'), catview=$('#catview'), editor=$('#editor'),
+const home=$('#home'), catview=$('#catview'), editor=$('#editor'), galview=$('#galview'),
       stage=$('#stage'), base=$('#base'), lines=$('#lines'),
       paint=$('#paint'), pctx=paint.getContext('2d');
-function show(sc){[home,catview,editor].forEach(x=>x.classList.remove('on'));sc.classList.add('on');}
+function show(sc){[home,catview,editor,galview].forEach(x=>x.classList.remove('on'));sc.classList.add('on');
+  if(sc===home){try{const n=galList().length;$('#galcnt').textContent=n?`(${n})`:'';}catch(e){}}}
 
 /* ================= 사운드 ================= */
 let AC=null;
@@ -2481,6 +2532,7 @@ function openCat(ci){
       const c=document.createElement('button');
       c.className='card';
       c.innerHTML=`<svg viewBox="0 0 400 400">${p.s}</svg><div class="nm">${p.n}</div>`;
+      c.querySelectorAll('.r').forEach(el=>el.setAttribute('fill','#ffffff'));
       c.addEventListener('click',()=>{ac();openPic(idx);});
       frag.appendChild(c);
     }
@@ -2491,7 +2543,7 @@ function openCat(ci){
   popSnd();
 }
 $('#b-cathome').addEventListener('click',()=>{show(home);popSnd();});
-$('#b-back').addEventListener('click',()=>{show(catview);popSnd();});
+$('#b-back').addEventListener('click',()=>{saveNow();show(catview);popSnd();});
 
 /* ================= 색칠 화면 ================= */
 function openPic(pi){
@@ -2499,13 +2551,51 @@ function openPic(pi){
   const p=getPics(curCat)[pi];
   $('#picname').textContent=p.n;
   base.innerHTML=p.s;
-  // 선 레이어: 색칠영역은 투명, 고정 요소(눈코입 등)만 보이게
+  // 모든 색칠 영역에 흰색을 명시 (일부 브라우저의 그룹 상속 문제 대비)
+  base.querySelectorAll('.r').forEach(el=>el.setAttribute('fill','#ffffff'));
+  // 선 레이어: multiply 블렌딩으로 흰 면은 투명해지고 선만 위에 보임 (숨은 선은 정상적으로 가려짐)
   lines.innerHTML=p.s;
-  lines.querySelectorAll('.r').forEach(el=>el.setAttribute('fill','none'));
+  lines.querySelectorAll('.r').forEach(el=>el.setAttribute('fill','#ffffff'));
   pctx.clearRect(0,0,paint.width,paint.height);
   show(editor);
-  requestAnimationFrame(fitStage);
+  requestAnimationFrame(()=>{fitStage();restorePaint();});
 }
+
+/* ============ 색칠 내용 자동 저장 ============ */
+const SKEY=()=>`paint_${curCat}_${curPic}`;
+let saveTimer=null;
+function schedSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,600);}
+function saveNow(){
+  if(curCat<0||curPic<0||!paint.width)return;
+  try{
+    const key=SKEY(), data=paint.toDataURL('image/png');
+    for(let tries=0;tries<10;tries++){
+      try{ localStorage.setItem(key,data); break; }
+      catch(e){ // 저장공간 부족 → 가장 오래된 그림부터 삭제
+        const lru=JSON.parse(localStorage.getItem('paint_lru')||'[]');
+        const old=lru.find(k=>k!==key);
+        if(!old)break;
+        localStorage.removeItem(old);
+        localStorage.setItem('paint_lru',JSON.stringify(lru.filter(k=>k!==old)));
+      }
+    }
+    let lru=JSON.parse(localStorage.getItem('paint_lru')||'[]');
+    lru=lru.filter(k=>k!==key); lru.push(key);
+    localStorage.setItem('paint_lru',JSON.stringify(lru));
+  }catch(e){}
+}
+function restorePaint(){
+  try{
+    const d=localStorage.getItem(SKEY());
+    if(!d)return;
+    const im=new Image();
+    im.onload=()=>{pctx.save();pctx.globalCompositeOperation='source-over';pctx.globalAlpha=1;
+      pctx.drawImage(im,0,0,paint.width,paint.height);pctx.restore();};
+    im.src=d;
+  }catch(e){}
+}
+window.addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveNow();});
 function fitStage(){
   const w=$('#stagewrap');
   const s=Math.floor(Math.min(w.clientWidth,w.clientHeight))-8;
@@ -2571,7 +2661,7 @@ paint.addEventListener('pointermove',e=>{
   const evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[e];
   evs.forEach(ev=>{const [x,y]=cpos(ev);drawSeg(lx,ly,x,y);lx=x;ly=y;});
 });
-['pointerup','pointercancel'].forEach(ev=>paint.addEventListener(ev,()=>{drawing=false;}));
+['pointerup','pointercancel'].forEach(ev=>paint.addEventListener(ev,()=>{drawing=false;schedSave();}));
 function drawSeg(x1,y1,x2,y2){
   const sc=paint.width/(parseFloat(stage.style.width)||400)*( (parseFloat(stage.style.width)||400) /400);
   pctx.save();
@@ -2621,7 +2711,8 @@ $('#b-undo').addEventListener('click',()=>{
   const d=undoStack.pop(); if(d===undefined)return; popSnd();
   const im=new Image();
   im.onload=()=>{pctx.save();pctx.globalCompositeOperation='source-over';pctx.globalAlpha=1;
-    pctx.clearRect(0,0,paint.width,paint.height);pctx.drawImage(im,0,0,paint.width,paint.height);pctx.restore();};
+    pctx.clearRect(0,0,paint.width,paint.height);pctx.drawImage(im,0,0,paint.width,paint.height);pctx.restore();
+    schedSave();};
   im.src=d;
 });
 $('#b-reset').addEventListener('click',()=>{$('#reset-ov').classList.add('on');});
@@ -2630,6 +2721,7 @@ $('#b-reset-yes').addEventListener('click',()=>{
   $('#reset-ov').classList.remove('on');
   pctx.clearRect(0,0,paint.width,paint.height);
   undoStack=[]; popSnd();
+  try{localStorage.removeItem(SKEY());}catch(e){}
 });
 $('#b-done').addEventListener('click',()=>{
   tada(); confettiGo();
@@ -2637,7 +2729,7 @@ $('#b-done').addEventListener('click',()=>{
 });
 $('#b-keep').addEventListener('click',()=>{$('#done-ov').classList.remove('on');popSnd();});
 $('#b-more').addEventListener('click',()=>{
-  $('#done-ov').classList.remove('on'); show(catview); popSnd();
+  $('#done-ov').classList.remove('on'); saveNow(); show(catview); popSnd();
 });
 
 /* ================= 콘페티 ================= */
@@ -2663,32 +2755,94 @@ function confettiGo(){
   })();
 }
 
-/* ================= 저장(PNG) ================= */
-$('#b-save').addEventListener('click',()=>{
-  const S=1000;
+/* ================= 완성작 합성 ================= */
+function composeArt(S,cb){
   const out=document.createElement('canvas'); out.width=S; out.height=S;
   const octx=out.getContext('2d');
   octx.fillStyle='#fff'; octx.fillRect(0,0,S,S);
-  const ser=el=>{
-    const x=new XMLSerializer().serializeToString(el);
-    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x);
-  };
+  const ser=el=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(el));
   const im1=new Image();
   im1.onload=()=>{
     octx.drawImage(im1,0,0,S,S);
     if(paint.width)octx.drawImage(paint,0,0,S,S);
     const im2=new Image();
     im2.onload=()=>{
+      octx.globalCompositeOperation='multiply';
       octx.drawImage(im2,0,0,S,S);
-      const a=document.createElement('a');
-      a.download='색칠공부_'+$('#picname').textContent+'.png';
-      a.href=out.toDataURL('image/png');
-      document.body.appendChild(a); a.click(); a.remove();
-      popSnd();
+      octx.globalCompositeOperation='source-over';
+      cb(out);
     };
     im2.src=ser(lines);
   };
   im1.src=ser(base);
+}
+
+/* ================= 내 그림 보관함 ================= */
+let toastTimer=null;
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('on'),1800);
+}
+function galList(){try{return JSON.parse(localStorage.getItem('gal_list')||'[]');}catch(e){return[];}}
+function galSetList(l){localStorage.setItem('gal_list',JSON.stringify(l));}
+$('#b-save').addEventListener('click',()=>{
+  saveNow();
+  composeArt(700,out=>{
+    const data=out.toDataURL('image/jpeg',0.82);
+    const key='gal_'+Date.now();
+    try{
+      let ok=false;
+      for(let tries=0;tries<10&&!ok;tries++){
+        try{ localStorage.setItem(key,data); ok=true; }
+        catch(e){ // 공간 부족 → 가장 오래된 보관함 그림 삭제
+          const l=galList();
+          if(!l.length)break;
+          localStorage.removeItem(l[0].k); galSetList(l.slice(1));
+        }
+      }
+      if(ok){
+        const l=galList(); l.push({k:key,n:$('#picname').textContent,t:Date.now()});
+        galSetList(l);
+        toast('🖼️ 내 그림 보관함에 저장했어요!');
+      }else toast('저장 공간이 가득 찼어요 😢');
+    }catch(e){toast('저장 공간이 가득 찼어요 😢');}
+    popSnd();
+  });
+});
+let galCur=null;
+function openGallery(){
+  const list=$('#gallist'); list.innerHTML='';
+  const l=galList();
+  if(!l.length){
+    list.innerHTML='<div id="gal-empty">아직 저장한 그림이 없어요.<br>색칠하고 💾 저장 버튼을 눌러 보세요!</div>';
+  }else{
+    l.slice().reverse().forEach(it=>{
+      const d=localStorage.getItem(it.k); if(!d)return;
+      const c=document.createElement('button');
+      c.className='galcard';
+      c.innerHTML=`<img src="${d}" alt=""><div class="nm">${it.n}</div>`;
+      c.addEventListener('click',()=>{
+        galCur=it; $('#gal-img').src=d; $('#gal-ov').classList.add('on'); popSnd();
+      });
+      list.appendChild(c);
+    });
+  }
+  show(galview); popSnd();
+}
+$('#b-gallery').addEventListener('click',()=>{ac();openGallery();});
+$('#b-galback').addEventListener('click',()=>{show(home);popSnd();});
+$('#b-gal-close').addEventListener('click',()=>{$('#gal-ov').classList.remove('on');});
+$('#b-gal-dl').addEventListener('click',()=>{
+  if(!galCur)return;
+  const a=document.createElement('a');
+  a.download='색칠공부_'+galCur.n+'.jpg';
+  a.href=localStorage.getItem(galCur.k);
+  document.body.appendChild(a); a.click(); a.remove(); popSnd();
+});
+$('#b-gal-del').addEventListener('click',()=>{
+  if(!galCur)return;
+  try{localStorage.removeItem(galCur.k);galSetList(galList().filter(x=>x.k!==galCur.k));}catch(e){}
+  $('#gal-ov').classList.remove('on'); galCur=null; openGallery();
 });
 
 document.addEventListener('contextmenu',e=>e.preventDefault());

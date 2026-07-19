@@ -1,5 +1,5 @@
 /* 색칠공부 오프라인 캐시 */
-const CACHE = 'coloring-v4';
+const CACHE = 'coloring-v5';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
