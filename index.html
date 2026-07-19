@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="색칠공부">
+<meta name="theme-color" content="#fef6e4">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>색칠공부 🎨</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent;
+      -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  html,body { height:100%; overflow:hidden; }
+  body {
+    font-family:'Jua','Segoe UI',-apple-system,sans-serif;
+    background:linear-gradient(160deg,#fef6e4 0%,#e0f4ff 100%);
+    touch-action:manipulation;
+    display:flex; flex-direction:column;
+    height:100dvh;
+  }
+  button { font-family:inherit; border:none; cursor:pointer; background:none; }
+  .screen { flex:1; display:none; flex-direction:column; overflow:hidden; height:100dvh; }
+  .screen.on { display:flex; }
+
+  /* ---------- 홈(카테고리) ---------- */
+  #home h1 {
+    text-align:center; padding:16px 8px 4px; font-size:clamp(28px,5vw,44px); color:#ff6f61;
+    text-shadow:2px 2px 0 #fff;
+  }
+  #home .sub { text-align:center; color:#7a8a99; font-size:clamp(14px,2.5vw,19px); margin-bottom:10px; }
+  #cats {
+    flex:1; overflow-y:auto; padding:10px 18px 30px;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:16px;
+    align-content:start;
+  }
+  .catcard {
+    background:#fff; border-radius:24px; padding:18px 10px 14px;
+    box-shadow:0 5px 0 #e3d9c8; border:3px solid #ffe0b2;
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    transition:transform .1s;
+  }
+  .catcard:active { transform:scale(.95); }
+  .catcard .em { font-size:56px; line-height:1; }
+  .catcard .nm { font-size:22px; color:#5b6b7b; }
+  .catcard .cnt { font-size:14px; color:#a5b3c0; }
+
+  /* ---------- 그림 목록 ---------- */
+  #catbar { display:flex; align-items:center; gap:8px; padding:10px 12px 4px; }
+  #cattitle { flex:1; text-align:center; font-size:clamp(22px,4vw,30px); color:#ff6f61; }
+  #piclist {
+    flex:1; overflow-y:auto; padding:10px 16px 30px;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:12px;
+    align-content:start;
+  }
+  .card {
+    background:#fff; border-radius:20px; padding:8px 6px 4px;
+    box-shadow:0 4px 0 #e3d9c8; border:3px solid #ffe0b2;
+    display:flex; flex-direction:column; align-items:center;
+    transition:transform .1s;
+  }
+  .card:active { transform:scale(.95); }
+  .card svg { width:100%; height:auto; border-radius:12px; background:#fdfdfd; pointer-events:none; }
+  .card .nm { font-size:17px; color:#5b6b7b; padding:2px 0 4px; }
+
+  /* ---------- 색칠 화면 ---------- */
+  #topbar { display:flex; align-items:center; gap:6px; padding:8px 10px; }
+  .tbtn {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-width:58px; padding:5px 8px; border-radius:16px; background:#fff;
+    box-shadow:0 3px 0 #dcd2c2; border:2px solid #ffe0b2;
+    font-size:22px; line-height:1.1; color:#5b6b7b;
+  }
+  .tbtn small { font-size:11px; }
+  .tbtn:active { transform:translateY(2px); box-shadow:0 1px 0 #dcd2c2; }
+  #picname { flex:1; text-align:center; font-size:clamp(19px,4vw,27px); color:#ff6f61; }
+
+  #stagewrap { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; padding:4px 10px; }
+  #stage {
+    position:relative; background:#fff; border-radius:20px;
+    box-shadow:0 6px 18px rgba(80,60,20,.15); border:4px solid #ffd8a8;
+    touch-action:none; overflow:hidden;
+  }
+  #stage svg { display:block; position:absolute; left:0; top:0; width:100%; height:100%; }
+  #paint { position:absolute; left:0; top:0; width:100%; height:100%; }
+  #lines { pointer-events:none; }
+
+  /* ---------- 도구 + 팔레트 ---------- */
+  #bottom { padding:4px 10px calc(10px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:6px; }
+  #tools { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+  .tool {
+    display:flex; align-items:center; gap:5px; font-size:23px;
+    padding:6px 13px; border-radius:18px; background:#fff; color:#5b6b7b;
+    border:3px solid #e4e9ee; box-shadow:0 3px 0 #dcd2c2;
+  }
+  .tool span { font-size:15px; }
+  .tool.sel { border-color:#ff9e40; background:#fff3e0; transform:scale(1.05); }
+  .szdot { border-radius:50%; background:#5b6b7b; display:inline-block; }
+  #palette { display:flex; gap:9px; overflow-x:auto; padding:8px 4px 10px; scrollbar-width:none; }
+  #palette::-webkit-scrollbar { display:none; }
+  .sw {
+    flex:0 0 auto; width:52px; height:52px; border-radius:50%;
+    border:4px solid rgba(255,255,255,.9);
+    box-shadow:0 3px 6px rgba(0,0,0,.18);
+    transition:transform .1s;
+  }
+  .sw.sel { transform:scale(1.22); border-color:#444; }
+
+  /* ---------- 오버레이 ---------- */
+  #done-ov, #reset-ov {
+    position:fixed; inset:0; background:rgba(60,40,80,.45);
+    display:none; align-items:center; justify-content:center; z-index:50;
+  }
+  #done-ov.on, #reset-ov.on { display:flex; }
+  .ovbox {
+    background:#fff; border-radius:28px; padding:26px 34px; text-align:center;
+    border:5px solid #ffd54f; box-shadow:0 10px 30px rgba(0,0,0,.25); max-width:86vw;
+  }
+  .ovbox .stars { font-size:52px; letter-spacing:6px; animation:pop .5s ease; }
+  .ovbox h2 { color:#ff6f61; font-size:30px; margin:6px 0 16px; }
+  .ovbox .row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .obtn {
+    font-size:20px; padding:12px 20px; border-radius:18px; color:#fff;
+    background:#4fc3f7; box-shadow:0 4px 0 #2f9fd4;
+  }
+  .obtn.warm { background:#ff8a65; box-shadow:0 4px 0 #d96a48; }
+  .obtn:active { transform:translateY(3px); box-shadow:none; }
+  @keyframes pop { 0%{transform:scale(0)} 70%{transform:scale(1.25)} 100%{transform:scale(1)} }
+  #confetti { position:fixed; inset:0; pointer-events:none; z-index:60; }
+</style>
+</head>
+<body>
+
+<!-- 홈: 카테고리 선택 -->
+<div id="home" class="screen on">
+  <h1>🎨 색칠공부 🖍️</h1>
+  <div class="sub">어떤 그림을 색칠할까요? 좋아하는 종류를 골라 보세요!</div>
+  <div id="cats"></div>
+</div>
+
+<!-- 그림 목록 -->
+<div id="catview" class="screen">
+  <div id="catbar">
+    <button class="tbtn" id="b-cathome">🏠<small>처음으로</small></button>
+    <div id="cattitle"></div>
+    <div style="width:58px"></div>
+  </div>
+  <div id="piclist"></div>
+</div>
+
+<!-- 색칠 화면 -->
+<div id="editor" class="screen">
+  <div id="topbar">
+    <button class="tbtn" id="b-back">🖼️<small>그림 목록</small></button>
+    <div id="picname"></div>
+    <button class="tbtn" id="b-undo">↩️<small>되돌리기</small></button>
+    <button class="tbtn" id="b-reset">🔄<small>처음부터</small></button>
+    <button class="tbtn" id="b-save">💾<small>저장</small></button>
+    <button class="tbtn" id="b-done">⭐<small>다 했어요!</small></button>
+  </div>
+  <div id="stagewrap">
+    <div id="stage">
+      <svg id="base" viewBox="0 0 400 400"></svg>
+      <canvas id="paint"></canvas>
+      <svg id="lines" viewBox="0 0 400 400"></svg>
+    </div>
+  </div>
+  <div id="bottom">
+    <div id="tools">
+      <button class="tool sel" data-tool="crayon">🖍️<span>크레용</span></button>
+      <button class="tool" data-tool="eraser">🧼<span>지우개</span></button>
+      <button class="tool" data-size="7"><span class="szdot" style="width:8px;height:8px"></span><span>얇게</span></button>
+      <button class="tool sel-size" data-size="14"><span class="szdot" style="width:14px;height:14px"></span><span>보통</span></button>
+      <button class="tool" data-size="26"><span class="szdot" style="width:21px;height:21px"></span><span>굵게</span></button>
+    </div>
+    <div id="palette"></div>
+  </div>
+</div>
+
+<!-- 완성 -->
+<div id="done-ov">
+  <div class="ovbox">
+    <div class="stars">⭐🌟⭐</div>
+    <h2>와~ 참 잘했어요!</h2>
+    <div class="row">
+      <button class="obtn warm" id="b-more">🖼️ 다른 그림 색칠하기</button>
+      <button class="obtn" id="b-keep">🖍️ 계속 꾸미기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 리셋 확인 -->
+<div id="reset-ov">
+  <div class="ovbox">
+    <h2>처음부터 다시 할까요?</h2>
+    <div class="row">
+      <button class="obtn warm" id="b-reset-yes">네!</button>
+      <button class="obtn" id="b-reset-no">아니요</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+'use strict';
+/* ================= 공통 헬퍼 ================= */
+const K='#484848';
+const G=`stroke="${K}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
+const N=v=>Math.round(v*10)/10;
+function rng32(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const R=(g,a,b)=>a+g()*(b-a);
+const RI=(g,a,b)=>Math.floor(R(g,a,b+1));
+const pick=(g,arr)=>arr[Math.floor(g()*arr.length)];
+
+const BG=`<rect class="r" x="0" y="0" width="400" height="400" stroke="none"/>`;
+function poly(pts,extra='class="r"'){return `<path ${extra} d="M${pts.map(p=>N(p[0])+','+N(p[1])).join(' L')} Z"/>`;}
+function star(cx,cy,R1,r1,n=5,rot=-90,extra='class="r"'){
+  const pts=[];
+  for(let i=0;i<n*2;i++){const a=(rot+i*180/n)*Math.PI/180;const rr=i%2?r1:R1;pts.push([cx+rr*Math.cos(a),cy+rr*Math.sin(a)]);}
+  return poly(pts,extra);
+}
+function sunEl(g,x,y,r){
+  let s=`<circle class="r" cx="${x}" cy="${y}" r="${N(r)}"/>`;
+  let rays='';
+  for(let k=0;k<8;k++){const a=k*Math.PI/4+0.3;
+    rays+=`M${N(x+Math.cos(a)*(r+9))},${N(y+Math.sin(a)*(r+9))} L${N(x+Math.cos(a)*(r+22))},${N(y+Math.sin(a)*(r+22))} `;}
+  return `<path d="${rays}" fill="none" stroke-width="4"/>`+s;
+}
+function cloudEl(x,y,s){
+  return `<path class="r" transform="translate(${x} ${y}) scale(${s})" d="M-42,18 Q-58,18 -56,2 Q-56,-12 -40,-12 Q-36,-26 -18,-24 Q-8,-36 8,-30 Q24,-36 28,-20 Q42,-16 40,-2 Q42,18 24,18 Z"/>`;
+}
+function heartEl(x,y,s){
+  return `<path class="r" transform="translate(${x} ${y}) scale(${s})" d="M0,26 C-26,6 -20,-16 0,-5 C20,-16 26,6 0,26 Z"/>`;
+}
+function sparkle(x,y,s=1){
+  return `<path d="M${x-11*s},${y} L${x+11*s},${y} M${x},${y-11*s} L${x},${y+11*s}" fill="none" stroke-width="4"/>`;
+}
+function groundEl(y=335){
+  return `<path class="r" d="M0,${y} Q100,${y-14} 200,${y} Q300,${y+12} 400,${y-4} L400,400 L0,400 Z"/>`;
+}
+function birdsEl(x,y){
+  return `<path d="M${x},${y} Q${x+11},${y-10} ${x+22},${y-1} Q${x+33},${y-10} ${x+44},${y}" fill="none" stroke-width="4"/>`;
+}
+function eyes(x1,x2,y,r=10){return `<circle cx="${x1}" cy="${y}" r="${r}" fill="${K}"/><circle cx="${x2}" cy="${y}" r="${r}" fill="${K}"/>`;}
+function smile(x,y,w=16){return `<path d="M${x-w},${y} Q${x},${y+w*0.9} ${x+w},${y}" fill="none"/>`;}
+function cheeks(g,x1,x2,y){return g()<0.5?`<circle class="r" cx="${x1}" cy="${y}" r="${N(R(g,11,15))}"/><circle class="r" cx="${x2}" cy="${y}" r="${N(R(g,11,15))}"/>`:'';}
+function deco(g){ // 배경 꾸밈 (모서리)
+  const m=RI(g,0,3); let s='';
+  if(m===1){s+=sunEl(g,R(g,330,352),R(g,52,70),R(g,26,33));}
+  else if(m===2){const n=RI(g,2,3);const spots=[[48,62],[352,60],[42,345],[358,340]];
+    for(let i=0;i<n;i++){const p=spots[i];s+=heartEl(p[0]+R(g,-8,8),p[1]+R(g,-8,8),R(g,0.7,1.1));}}
+  else if(m===3){s+=star(R(g,40,60),R(g,50,75),R(g,16,22),R(g,7,9))+star(R(g,340,360),R(g,55,80),R(g,14,20),R(g,6,8))+sparkle(60,330)+sparkle(345,320);}
+  return s;
+}
+function flipWrap(s,flip){return flip?`<g transform="translate(400 0) scale(-1 1)">${s}</g>`:s;}
+function bow(g,x,y){ // 리본
+  return `<g transform="translate(${x} ${y}) rotate(${N(R(g,-12,12))})">
+  <path class="r" d="M0,0 L-34,-17 Q-42,0 -34,17 Z"/><path class="r" d="M0,0 L34,-17 Q42,0 34,17 Z"/><circle class="r" r="10"/></g>`;
+}
+
+/* ================= 동물 얼굴 공통 ================= */
+function face(g,ears,o={}){
+  const hr=R(g,104,116), hy=228;
+  let s=deco(g)+ears(g,hr,hy);
+  s+=`<circle class="r" cx="200" cy="${hy}" r="${N(hr)}"/>`;
+  if(o.patch&&g()<0.5)s+=`<circle class="r" cx="${N(200+R(g,32,52))}" cy="${N(hy-R(g,25,42))}" r="${N(R(g,26,35))}"/>`;
+  if(o.after)s+=o.after(g,hr,hy);
+  if(o.muzzle!==false){
+    const mrx=o.mrx||R(g,55,64), mry=o.mry||R(g,38,46);
+    s+=`<ellipse class="r" cx="200" cy="${hy+46}" rx="${N(mrx)}" ry="${N(mry)}"/>`;
+  }
+  s+=o.nose||`<ellipse cx="200" cy="${hy+24}" rx="16" ry="11" fill="${K}"/>`;
+  if(!o.noEyes)s+=eyes(158,242,hy-30);
+  s+=o.mouth||`<path d="M200,${hy+36} L200,${hy+52}" fill="none"/><path d="M200,${hy+52} Q186,${hy+65} 172,${hy+56}" fill="none"/><path d="M200,${hy+52} Q214,${hy+65} 228,${hy+56}" fill="none"/>`;
+  s+=cheeks(g,200-hr+34,200+hr-34,hy+26);
+  if(g()<0.3)s+=bow(g,200+(g()<0.5?-1:1)*R(g,0,60),hy-hr+8);
+  return s;
+}
+const A={
+ dog:g=>({n:'강아지',s:face(g,(g2,hr,hy)=>{
+   const ry=R(g2,60,80),rot=R(g2,18,30);
+   return `<ellipse class="r" cx="${N(200-hr+6)}" cy="${hy-45}" rx="41" ry="${N(ry)}" transform="rotate(${N(rot)} ${N(200-hr+6)} ${hy-45})"/>
+   <ellipse class="r" cx="${N(200+hr-6)}" cy="${hy-45}" rx="41" ry="${N(ry)}" transform="rotate(${N(-rot)} ${N(200+hr-6)} ${hy-45})"/>`;
+ },{patch:true,after:(g2,hr,hy)=>g2()<0.6?`<ellipse class="r" cx="200" cy="${hy+92}" rx="20" ry="14"/>`:''})}),
+ cat:g=>({n:'고양이',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr+38, e=R(g2,55,75);
+   return `<path class="r" d="M112,${N(t+18)} L128,${N(t-e)} L192,${N(t-14)} Z"/><path class="r" d="M288,${N(t+18)} L272,${N(t-e)} L208,${N(t-14)} Z"/>
+   <path class="r" d="M130,${N(t+2)} L140,${N(t-e+28)} L172,${N(t-16)} Z"/><path class="r" d="M270,${N(t+2)} L260,${N(t-e+28)} L228,${N(t-16)} Z"/>`;
+ },{mrx:56,mry:38,
+   nose:`<path d="M187,250 L213,250 L200,264 Z" fill="#f48fb1"/>`,
+   mouth:`<path d="M200,264 L200,276 M200,276 Q186,288 172,280 M200,276 Q214,288 228,280" fill="none"/>
+   <path d="M64,238 L128,250 M64,268 L128,268 M336,238 L272,250 M336,268 L272,268" fill="none" stroke-width="4"/>
+   <path d="M182,128 L182,152 M200,124 L200,150 M218,128 L218,152" fill="none"/>`})}),
+ rabbit:g=>({n:'토끼',s:face(g,(g2,hr,hy)=>{
+   const ry=R(g2,72,90),rot=R(g2,4,12);
+   return `<ellipse class="r" cx="152" cy="${N(hy-hr-40)}" rx="31" ry="${N(ry)}" transform="rotate(${N(-rot)} 152 ${N(hy-hr-40)})"/>
+   <ellipse class="r" cx="248" cy="${N(hy-hr-40)}" rx="31" ry="${N(ry)}" transform="rotate(${N(rot)} 248 ${N(hy-hr-40)})"/>
+   <ellipse class="r" cx="152" cy="${N(hy-hr-36)}" rx="15" ry="${N(ry*0.64)}" transform="rotate(${N(-rot)} 152 ${N(hy-hr-36)})"/>
+   <ellipse class="r" cx="248" cy="${N(hy-hr-36)}" rx="15" ry="${N(ry*0.64)}" transform="rotate(${N(rot)} 248 ${N(hy-hr-36)})"/>`;
+ },{mrx:50,mry:33,
+   nose:`<path d="M190,252 L210,252 L200,264 Z" fill="#f48fb1"/>`,
+   mouth:`<rect x="186" y="268" width="14" height="18" rx="4" fill="#fff"/><rect x="200" y="268" width="14" height="18" rx="4" fill="#fff"/>`})}),
+ bear:g=>({n:'곰돌이',s:face(g,(g2,hr,hy)=>{
+   const ex=hr*0.68, ey=hy-hr*0.72, er=R(g2,30,38);
+   return `<circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="${N(er)}"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="${N(er)}"/>
+   <circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="${N(er*0.5)}"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="${N(er*0.5)}"/>`;
+ },{mrx:60,mry:44})}),
+ pig:g=>({n:'돼지',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr+40;
+   return `<path class="r" d="M116,${N(t+14)} Q118,${N(t-58)} 174,${N(t-14)} Z"/><path class="r" d="M284,${N(t+14)} Q282,${N(t-58)} 226,${N(t-14)} Z"/>`;
+ },{mrx:46,mry:33,
+   nose:`<ellipse cx="184" cy="272" rx="6" ry="10" fill="${K}"/><ellipse cx="216" cy="272" rx="6" ry="10" fill="${K}"/>`,
+   mouth:smile(200,300,14)})}),
+ mouse:g=>({n:'생쥐',s:face(g,(g2,hr,hy)=>{
+   const er=R(g2,46,56), ex=hr*0.82, ey=hy-hr*0.82;
+   return `<circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="${N(er)}"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="${N(er)}"/>
+   <circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="${N(er*0.55)}"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="${N(er*0.55)}"/>`;
+ },{mrx:48,mry:34,
+   nose:`<circle cx="200" cy="250" r="10" fill="#f48fb1"/>`,
+   mouth:smile(200,278,14)+`<path d="M120,258 L164,264 M120,282 L164,278 M280,258 L236,264 M280,282 L236,278" fill="none" stroke-width="3.5"/>`})}),
+ frog:g=>{
+   let s=deco(g);
+   s+=`<circle class="r" cx="152" cy="152" r="${N(R(g,26,32))}"/><circle class="r" cx="248" cy="152" r="${N(R(g,26,32))}"/>`;
+   s+=`<ellipse class="r" cx="200" cy="248" rx="${N(R(g,112,122))}" ry="${N(R(g,86,95))}"/>`;
+   s+=`<circle cx="152" cy="152" r="10" fill="${K}"/><circle cx="248" cy="152" r="10" fill="${K}"/>`;
+   s+=`<path d="M140,272 Q200,318 260,272" fill="none"/>`;
+   s+=cheeks(g,118,282,272);
+   if(g()<0.4)s+=`<ellipse class="r" cx="200" cy="300" rx="16" ry="10"/>`;
+   return {n:'개구리',s};
+ },
+ fox:g=>({n:'여우',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr+38, e=R(g2,80,100);
+   return `<path class="r" d="M108,${N(t+22)} L130,${N(t-e)} L200,${N(t-10)} Z"/><path class="r" d="M292,${N(t+22)} L270,${N(t-e)} L200,${N(t-10)} Z"/>
+   <path class="r" d="M128,${N(t+6)} L140,${N(t-e+34)} L184,${N(t-12)} Z"/><path class="r" d="M272,${N(t+6)} L260,${N(t-e+34)} L216,${N(t-12)} Z"/>`;
+ },{mrx:45,mry:32})}),
+ lion:g=>{
+   let s=deco(g); const hy=228;
+   for(let k=0;k<12;k++){const a=k*30*Math.PI/180;
+     s+=`<ellipse class="r" cx="${N(200+Math.cos(a)*118)}" cy="${N(hy+Math.sin(a)*118)}" rx="26" ry="${N(R(g,38,48))}" transform="rotate(${N(k*30+90)} ${N(200+Math.cos(a)*118)} ${N(hy+Math.sin(a)*118)})"/>`;}
+   s+=`<circle class="r" cx="200" cy="${hy}" r="100"/>`;
+   s+=`<ellipse class="r" cx="200" cy="${hy+42}" rx="55" ry="38"/>`;
+   s+=`<ellipse cx="200" cy="${hy+20}" rx="15" ry="10" fill="${K}"/>`+eyes(160,240,hy-28);
+   s+=`<path d="M200,${hy+30} L200,${hy+46}" fill="none"/><path d="M200,${hy+46} Q186,${hy+60} 172,${hy+52}" fill="none"/><path d="M200,${hy+46} Q214,${hy+60} 228,${hy+52}" fill="none"/>`;
+   return {n:'사자',s};
+ },
+ monkey:g=>{
+   let s=deco(g); const hy=225, hr=R(g,100,110);
+   s+=`<circle class="r" cx="${N(200-hr)}" cy="${hy}" r="36"/><circle class="r" cx="${N(200+hr)}" cy="${hy}" r="36"/>
+   <circle class="r" cx="${N(200-hr)}" cy="${hy}" r="18"/><circle class="r" cx="${N(200+hr)}" cy="${hy}" r="18"/>`;
+   s+=`<circle class="r" cx="200" cy="${hy}" r="${N(hr)}"/>`;
+   s+=`<ellipse class="r" cx="200" cy="${hy+28}" rx="76" ry="60"/>`;
+   s+=eyes(162,238,hy-24)+`<circle cx="188" cy="${hy+34}" r="5" fill="${K}"/><circle cx="212" cy="${hy+34}" r="5" fill="${K}"/>`+smile(200,hy+56,20);
+   if(g()<0.4)s+=bow(g,200,hy-hr+6);
+   return {n:'원숭이',s};
+ },
+ tiger:g=>({n:'호랑이',s:face(g,(g2,hr,hy)=>{
+   const ex=hr*0.72, ey=hy-hr*0.72;
+   return `<circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="33"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="33"/>
+   <circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="16"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="16"/>`;
+ },{after:(g2,hr,hy)=>{
+   let t='';
+   t+=`<path d="M186,${N(hy-hr+16)} L192,${N(hy-hr+50)} L177,${N(hy-hr+48)} Z" fill="${K}" stroke="none"/>`;
+   t+=`<path d="M214,${N(hy-hr+16)} L208,${N(hy-hr+50)} L223,${N(hy-hr+48)} Z" fill="${K}" stroke="none"/>`;
+   t+=`<path d="M${N(200-hr+4)},${hy-30} L${N(200-hr+42)},${hy-17} L${N(200-hr+4)},${hy-4} Z" fill="${K}" stroke="none"/>`;
+   t+=`<path d="M${N(200+hr-4)},${hy-30} L${N(200+hr-42)},${hy-17} L${N(200+hr-4)},${hy-4} Z" fill="${K}" stroke="none"/>`;
+   t+=`<path d="M${N(200-hr+4)},${hy+14} L${N(200-hr+34)},${hy+24} L${N(200-hr+4)},${hy+34} Z" fill="${K}" stroke="none"/>`;
+   t+=`<path d="M${N(200+hr-4)},${hy+14} L${N(200+hr-34)},${hy+24} L${N(200+hr-4)},${hy+34} Z" fill="${K}" stroke="none"/>`;
+   return t;
+ },
+   nose:`<path d="M187,252 L213,252 L200,266 Z" fill="#f48fb1"/>`,
+   mouth:`<path d="M200,266 L200,278 M200,278 Q186,290 172,282 M200,278 Q214,290 228,282" fill="none"/>
+   <path d="M66,240 L128,250 M66,268 L128,266 M334,240 L272,250 M334,268 L272,266" fill="none" stroke-width="4"/>`})}),
+ leopard:g=>({n:'표범',s:face(g,(g2,hr,hy)=>{
+   const ex=hr*0.72, ey=hy-hr*0.72;
+   return `<circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="32"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="32"/>
+   <circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="15"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="15"/>`;
+ },{after:(g2,hr,hy)=>{
+   let t='';
+   [[142,170],[258,170],[126,224],[274,224],[164,130],[236,130],[200,112]].forEach(p=>{
+     t+=`<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="${K}" stroke="none"/>`;});
+   return t;
+ },
+   nose:`<path d="M188,252 L212,252 L200,265 Z" fill="#f48fb1"/>`,
+   mouth:`<path d="M200,265 L200,277 M200,277 Q186,289 172,281 M200,277 Q214,289 228,281" fill="none"/>`})}),
+ panda:g=>({n:'팬더',s:face(g,(g2,hr,hy)=>{
+   const ex=hr*0.74, ey=hy-hr*0.74;
+   return `<circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="40"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="40"/>`;
+ },{noEyes:true, muzzle:false,
+   after:(g2,hr,hy)=>`<ellipse class="r" cx="156" cy="${hy-24}" rx="27" ry="36" transform="rotate(15 156 ${hy-24})"/>
+   <ellipse class="r" cx="244" cy="${hy-24}" rx="27" ry="36" transform="rotate(-15 244 ${hy-24})"/>
+   <circle cx="158" cy="${hy-28}" r="10" fill="#fff"/><circle cx="158" cy="${hy-28}" r="5" fill="${K}"/>
+   <circle cx="242" cy="${hy-28}" r="10" fill="#fff"/><circle cx="242" cy="${hy-28}" r="5" fill="${K}"/>`,
+   nose:`<ellipse cx="200" cy="252" rx="14" ry="10" fill="${K}"/>`,
+   mouth:`<path d="M200,262 L200,274 M200,274 Q186,286 174,278 M200,274 Q214,286 226,278" fill="none"/>`})}),
+ koala:g=>({n:'코알라',s:face(g,(g2,hr,hy)=>{
+   const ex=hr*0.88, ey=hy-hr*0.5;
+   return `<circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="52"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="52"/>
+   <circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="28"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="28"/>`;
+ },{muzzle:false,
+   nose:`<ellipse cx="200" cy="240" rx="17" ry="24" fill="${K}"/>`,
+   mouth:smile(200,282,14)})}),
+ wolf:g=>({n:'늑대',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr+36;
+   return `<path class="r" d="M118,${N(t+24)} L126,${N(t-78)} L196,${N(t-8)} Z"/><path class="r" d="M282,${N(t+24)} L274,${N(t-78)} L204,${N(t-8)} Z"/>
+   <path class="r" d="M136,${N(t+8)} L142,${N(t-48)} L184,${N(t-10)} Z"/><path class="r" d="M264,${N(t+8)} L258,${N(t-48)} L216,${N(t-10)} Z"/>`;
+ },{mrx:52,mry:40,
+   after:(g2,hr,hy)=>`<path d="M${N(200-hr+8)},${hy+38} L${N(200-hr+36)},${hy+28} L${N(200-hr+16)},${hy+58} Z" fill="#fff"/>
+   <path d="M${N(200+hr-8)},${hy+38} L${N(200+hr-36)},${hy+28} L${N(200+hr-16)},${hy+58} Z" fill="#fff"/>`})}),
+ raccoon:g=>({n:'너구리',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr+40;
+   return `<path class="r" d="M120,${N(t+16)} L134,${N(t-52)} L192,${N(t-10)} Z"/><path class="r" d="M280,${N(t+16)} L266,${N(t-52)} L208,${N(t-10)} Z"/>`;
+ },{noEyes:true, mrx:50, mry:36,
+   after:(g2,hr,hy)=>`<ellipse class="r" cx="152" cy="${hy-26}" rx="40" ry="26" transform="rotate(8 152 ${hy-26})"/>
+   <ellipse class="r" cx="248" cy="${hy-26}" rx="40" ry="26" transform="rotate(-8 248 ${hy-26})"/>
+   <circle cx="155" cy="${hy-28}" r="9" fill="#fff"/><circle cx="155" cy="${hy-28}" r="4.5" fill="${K}"/>
+   <circle cx="245" cy="${hy-28}" r="9" fill="#fff"/><circle cx="245" cy="${hy-28}" r="4.5" fill="${K}"/>`})}),
+ cow:g=>({n:'소',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr+30;
+   return `<path class="r" d="M146,${N(t+6)} Q118,${N(t-40)} 138,${N(t-58)} Q152,${N(t-30)} 168,${N(t-8)} Z"/>
+   <path class="r" d="M254,${N(t+6)} Q282,${N(t-40)} 262,${N(t-58)} Q248,${N(t-30)} 232,${N(t-8)} Z"/>
+   <ellipse class="r" cx="${N(200-hr-8)}" cy="${hy-20}" rx="34" ry="18"/><ellipse class="r" cx="${N(200+hr+8)}" cy="${hy-20}" rx="34" ry="18"/>`;
+ },{mrx:70,mry:46,
+   after:(g2,hr,hy)=>`<circle class="r" cx="150" cy="${hy-52}" r="24"/><circle class="r" cx="262" cy="${hy+2}" r="17"/>`,
+   nose:`<ellipse cx="178" cy="278" rx="8" ry="11" fill="${K}"/><ellipse cx="222" cy="278" rx="8" ry="11" fill="${K}"/>`,
+   mouth:smile(200,300,14)})}),
+ sheep:g=>{
+   let s=deco(g); const hy=225;
+   for(let k=0;k<10;k++){const a=k*36*Math.PI/180;
+     s+=`<circle class="r" cx="${N(200+Math.cos(a)*95)}" cy="${N(hy+Math.sin(a)*95)}" r="34"/>`;}
+   s+=`<ellipse class="r" cx="92" cy="${hy+12}" rx="30" ry="16" transform="rotate(20 92 ${hy+12})"/><ellipse class="r" cx="308" cy="${hy+12}" rx="30" ry="16" transform="rotate(-20 308 ${hy+12})"/>`;
+   s+=`<circle class="r" cx="200" cy="${hy}" r="82"/>`;
+   s+=`<circle class="r" cx="178" cy="${hy-74}" r="22"/><circle class="r" cx="216" cy="${hy-78}" r="19"/>`;
+   s+=`<ellipse cx="200" cy="${hy+26}" rx="13" ry="9" fill="${K}"/>`+eyes(166,234,hy-14)+smile(200,hy+48,13);
+   return {n:'양',s};
+ },
+ horse:g=>({n:'말',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr+34;
+   return `<path class="r" d="M140,${N(t+10)} L152,${N(t-62)} L192,${N(t-6)} Z"/><path class="r" d="M260,${N(t+10)} L248,${N(t-62)} L208,${N(t-6)} Z"/>`;
+ },{mrx:62,mry:48,
+   after:(g2,hr,hy)=>`<ellipse class="r" cx="200" cy="${N(hy-hr+28)}" rx="24" ry="38" transform="rotate(28 200 ${N(hy-hr+28)})"/>`,
+   nose:`<ellipse cx="178" cy="282" rx="7" ry="10" fill="${K}"/><ellipse cx="222" cy="282" rx="7" ry="10" fill="${K}"/>`,
+   mouth:smile(200,300,13)})}),
+ elephant:g=>{
+   let s=deco(g); const hy=222;
+   s+=`<ellipse class="r" cx="82" cy="${hy}" rx="56" ry="76"/><ellipse class="r" cx="318" cy="${hy}" rx="56" ry="76"/>`;
+   s+=`<ellipse class="r" cx="88" cy="${hy}" rx="32" ry="50"/><ellipse class="r" cx="312" cy="${hy}" rx="32" ry="50"/>`;
+   s+=`<circle class="r" cx="200" cy="${hy}" r="100"/>`;
+   s+=`<path d="M146,${hy+58} Q128,${hy+84} 106,${hy+84} Q124,${hy+96} 152,${hy+72} Z" fill="#fff"/>`;
+   s+=`<path d="M254,${hy+58} Q272,${hy+84} 294,${hy+84} Q276,${hy+96} 248,${hy+72} Z" fill="#fff"/>`;
+   s+=`<path class="r" d="M184,${hy+16} Q174,${hy+76} 188,${hy+112} Q200,${hy+124} 214,${hy+110} Q224,${hy+94} 216,${hy+56} Q212,${hy+34} 216,${hy+16} Z"/>`;
+   s+=`<path d="M186,${hy+66} Q200,${hy+74} 213,${hy+64} M187,${hy+88} Q200,${hy+96} 214,${hy+86}" fill="none" stroke-width="3.5"/>`;
+   s+=eyes(154,246,hy-28);
+   return {n:'코끼리',s};
+ },
+ giraffe:g=>({n:'기린',s:face(g,(g2,hr,hy)=>{
+   return `<path d="M168,${N(hy-hr-38)} L173,${N(hy-hr+8)} M232,${N(hy-hr-38)} L227,${N(hy-hr+8)}" fill="none" stroke-width="6"/>
+   <circle class="r" cx="167" cy="${N(hy-hr-46)}" r="13"/><circle class="r" cx="233" cy="${N(hy-hr-46)}" r="13"/>
+   <ellipse class="r" cx="${N(200-hr-4)}" cy="${hy-30}" rx="32" ry="17" transform="rotate(24 ${N(200-hr-4)} ${hy-30})"/>
+   <ellipse class="r" cx="${N(200+hr+4)}" cy="${hy-30}" rx="32" ry="17" transform="rotate(-24 ${N(200+hr+4)} ${hy-30})"/>`;
+ },{mrx:64,mry:46,
+   after:(g2,hr,hy)=>`<circle class="r" cx="146" cy="${hy-48}" r="17"/><circle class="r" cx="254" cy="${hy-48}" r="17"/><circle class="r" cx="132" cy="${hy+14}" r="13"/><circle class="r" cx="268" cy="${hy+14}" r="13"/>`,
+   nose:`<ellipse cx="180" cy="278" rx="7" ry="10" fill="${K}"/><ellipse cx="220" cy="278" rx="7" ry="10" fill="${K}"/>`,
+   mouth:smile(200,298,13)})}),
+ hippo:g=>{
+   let s=deco(g);
+   s+=`<circle class="r" cx="128" cy="126" r="20"/><circle class="r" cx="272" cy="126" r="20"/>
+   <circle class="r" cx="128" cy="126" r="9"/><circle class="r" cx="272" cy="126" r="9"/>`;
+   s+=`<ellipse class="r" cx="200" cy="212" rx="120" ry="90"/>`;
+   s+=`<ellipse class="r" cx="200" cy="270" rx="86" ry="56"/>`;
+   s+=`<ellipse cx="172" cy="256" rx="9" ry="13" fill="${K}"/><ellipse cx="228" cy="256" rx="9" ry="13" fill="${K}"/>`;
+   s+=`<rect x="180" y="304" width="16" height="16" rx="3" fill="#fff"/><rect x="204" y="304" width="16" height="16" rx="3" fill="#fff"/>`;
+   s+=eyes(150,250,172)+cheeks(g,102,298,196);
+   return {n:'하마',s};
+ },
+ hamster:g=>({n:'햄스터',s:face(g,(g2,hr,hy)=>{
+   const ex=hr*0.6, ey=hy-hr*0.8;
+   return `<circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="26"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="26"/>
+   <circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="12"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="12"/>`;
+ },{mrx:40,mry:30,
+   after:(g2,hr,hy)=>`<circle class="r" cx="${N(200-hr+32)}" cy="${hy+34}" r="30"/><circle class="r" cx="${N(200+hr-32)}" cy="${hy+34}" r="30"/>`,
+   nose:`<circle cx="200" cy="252" r="8" fill="#f48fb1"/>`,
+   mouth:`<rect x="190" y="264" width="10" height="13" rx="3" fill="#fff"/><rect x="200" y="264" width="10" height="13" rx="3" fill="#fff"/>`})}),
+ squirrel:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M288,318 Q356,292 350,182 Q344,108 286,126 Q318,168 298,238 Q284,286 262,304 Z"/>`;
+   s+=`<path class="r" d="M110,150 L126,70 L172,128 Z"/><path class="r" d="M254,150 L238,70 L192,128 Z"/>`;
+   s+=`<circle class="r" cx="182" cy="232" r="96"/>`;
+   s+=`<ellipse class="r" cx="182" cy="276" rx="50" ry="36"/>`;
+   s+=`<ellipse cx="182" cy="254" rx="13" ry="9" fill="${K}"/>`;
+   s+=eyes(144,220,206)+`<rect x="172" y="290" width="10" height="14" rx="3" fill="#fff"/><rect x="182" y="290" width="10" height="14" rx="3" fill="#fff"/>`;
+   return {n:'다람쥐',s};
+ },
+ hedgehog:g=>{
+   let s=deco(g); const cy=225;
+   for(let k=0;k<14;k++){const a=k*(360/14)*Math.PI/180;
+     s+=poly([[200+Math.cos(a-0.10)*98,cy+Math.sin(a-0.10)*98],[200+Math.cos(a)*148,cy+Math.sin(a)*148],[200+Math.cos(a+0.10)*98,cy+Math.sin(a+0.10)*98]]);}
+   s+=`<circle class="r" cx="200" cy="${cy}" r="96"/>`;
+   s+=`<circle class="r" cx="146" cy="${cy-58}" r="15"/><circle class="r" cx="254" cy="${cy-58}" r="15"/>`;
+   s+=`<ellipse class="r" cx="200" cy="${cy+40}" rx="46" ry="34"/>`;
+   s+=`<ellipse cx="200" cy="${cy+22}" rx="13" ry="10" fill="${K}"/>`+eyes(162,238,cy-20)+smile(200,cy+58,11)+cheeks(g,132,268,cy+22);
+   return {n:'고슴도치',s};
+ },
+ penguin:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="200" cy="228" rx="102" ry="126"/>`;
+   s+=`<ellipse class="r" cx="122" cy="252" rx="24" ry="64" transform="rotate(18 122 252)"/><ellipse class="r" cx="278" cy="252" rx="24" ry="64" transform="rotate(-18 278 252)"/>`;
+   s+=`<ellipse class="r" cx="200" cy="262" rx="66" ry="82"/>`;
+   s+=poly([[168,348],[142,378],[196,372]])+poly([[232,348],[258,378],[204,372]]);
+   s+=poly([[186,172],[214,172],[200,192]]);
+   s+=eyes(168,232,150)+cheeks(g,148,252,182);
+   return {n:'펭귄',s};
+ },
+ chick:g=>{
+   let s=deco(g)+groundEl(352);
+   s+=`<circle class="r" cx="200" cy="240" r="100"/>`;
+   s+=`<ellipse class="r" cx="112" cy="252" rx="26" ry="42" transform="rotate(20 112 252)"/><ellipse class="r" cx="288" cy="252" rx="26" ry="42" transform="rotate(-20 288 252)"/>`;
+   s+=`<path class="r" d="M138,158 L152,132 L166,152 L184,126 L200,150 L216,126 L234,152 L248,132 L262,158 Q252,118 200,112 Q148,118 138,158 Z"/>`;
+   s+=poly([[188,232],[212,232],[200,246]])+`<path d="M182,332 L176,352 M218,332 L224,352" fill="none"/>`;
+   s+=eyes(166,234,208)+cheeks(g,144,256,238);
+   return {n:'병아리',s};
+ },
+ duck:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M0,330 Q100,315 200,330 Q300,345 400,328 L400,400 L0,400 Z"/>`;
+   s+=`<path class="r" d="M118,300 L70,272 L92,308 Z"/>`;
+   s+=`<ellipse class="r" cx="210" cy="288" rx="105" ry="58"/>`;
+   s+=`<ellipse class="r" cx="230" cy="292" rx="52" ry="34"/>`;
+   s+=`<circle class="r" cx="140" cy="185" r="58"/>`;
+   s+=`<ellipse class="r" cx="72" cy="190" rx="30" ry="13"/><ellipse class="r" cx="76" cy="205" rx="24" ry="10"/>`;
+   s+=`<circle cx="128" cy="170" r="9" fill="${K}"/>`;
+   return {n:'오리',s};
+ },
+ deer:g=>({n:'사슴',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr;
+   return `<path d="M158,${N(t+20)} L146,${N(t-28)} M146,${N(t-28)} L124,${N(t-42)} M146,${N(t-28)} L158,${N(t-64)} M158,${N(t-64)} L142,${N(t-84)} M158,${N(t-64)} L178,${N(t-80)}
+   M242,${N(t+20)} L254,${N(t-28)} M254,${N(t-28)} L276,${N(t-42)} M254,${N(t-28)} L242,${N(t-64)} M242,${N(t-64)} L258,${N(t-84)} M242,${N(t-64)} L222,${N(t-80)}" fill="none" stroke-width="6"/>
+   <ellipse class="r" cx="${N(200-hr-2)}" cy="${hy-34}" rx="30" ry="16" transform="rotate(28 ${N(200-hr-2)} ${hy-34})"/>
+   <ellipse class="r" cx="${N(200+hr+2)}" cy="${hy-34}" rx="30" ry="16" transform="rotate(-28 ${N(200+hr+2)} ${hy-34})"/>`;
+ },{after:(g2,hr,hy)=>`<circle cx="168" cy="${N(hy-hr+52)}" r="6" fill="#fff" stroke="${K}" stroke-width="3"/><circle cx="232" cy="${N(hy-hr+52)}" r="6" fill="#fff" stroke="${K}" stroke-width="3"/><circle cx="200" cy="${N(hy-hr+40)}" r="6" fill="#fff" stroke="${K}" stroke-width="3"/>`})}),
+ goat:g=>({n:'염소',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr+30;
+   return `<path class="r" d="M156,${N(t)} Q132,${N(t-52)} 158,${N(t-84)} Q178,${N(t-70)} 172,${N(t-30)} L168,${N(t-4)} Z"/>
+   <path class="r" d="M244,${N(t)} Q268,${N(t-52)} 242,${N(t-84)} Q222,${N(t-70)} 228,${N(t-30)} L232,${N(t-4)} Z"/>
+   <ellipse class="r" cx="${N(200-hr-4)}" cy="${hy-10}" rx="30" ry="15" transform="rotate(30 ${N(200-hr-4)} ${hy-10})"/>
+   <ellipse class="r" cx="${N(200+hr+4)}" cy="${hy-10}" rx="30" ry="15" transform="rotate(-30 ${N(200+hr+4)} ${hy-10})"/>`;
+ },{after:(g2,hr,hy)=>`<path class="r" d="M182,${N(hy+hr-22)} Q200,${N(hy+hr+36)} 218,${N(hy+hr-22)} Z"/>`,
+   mouth:smile(200,292,13)})}),
+ llama:g=>({n:'라마',s:face(g,(g2,hr,hy)=>{
+   const t=hy-hr;
+   return `<path class="r" d="M148,${N(t+30)} L138,${N(t-52)} L178,${N(t+6)} Z"/><path class="r" d="M252,${N(t+30)} L262,${N(t-52)} L222,${N(t+6)} Z"/>`;
+ },{mrx:46,mry:36,
+   after:(g2,hr,hy)=>`<circle class="r" cx="170" cy="${N(hy-hr+12)}" r="26"/><circle class="r" cx="230" cy="${N(hy-hr+12)}" r="26"/><circle class="r" cx="200" cy="${N(hy-hr-2)}" r="28"/>`,
+   nose:`<path d="M190,250 L210,250 L200,262 Z" fill="#f48fb1"/>`,
+   mouth:smile(200,288,12)})}),
+ gorilla:g=>{
+   let s=deco(g); const hy=228;
+   s+=`<circle class="r" cx="200" cy="${hy-98}" r="30"/>`;
+   s+=`<circle class="r" cx="102" cy="${hy}" r="34"/><circle class="r" cx="298" cy="${hy}" r="34"/>`;
+   s+=`<circle class="r" cx="200" cy="${hy}" r="105"/>`;
+   s+=`<path class="r" d="M128,${hy-38} Q200,${hy-74} 272,${hy-38} Q272,${hy-8} 240,${hy-14} Q200,${hy-30} 160,${hy-14} Q128,${hy-8} 128,${hy-38} Z"/>`;
+   s+=`<ellipse class="r" cx="200" cy="${hy+44}" rx="62" ry="46"/>`;
+   s+=eyes(162,238,hy-24)+`<ellipse cx="180" cy="${hy+34}" rx="7" ry="10" fill="${K}"/><ellipse cx="220" cy="${hy+34}" rx="7" ry="10" fill="${K}"/>`+smile(200,hy+64,14);
+   return {n:'고릴라',s};
+ },
+ bat:g=>{
+   let s='';
+   s+=star(80,72,16,7)+star(332,300,13,6)+`<path class="r" d="M345,72 A34,34 0 1 1 322,32 A27,27 0 1 0 345,72 Z"/>`;
+   s+=`<path class="r" d="M115,215 Q40,195 28,115 Q68,140 84,110 Q108,132 124,114 L138,182 Z"/>`;
+   s+=`<path class="r" d="M285,215 Q360,195 372,115 Q332,140 316,110 Q292,132 276,114 L262,182 Z"/>`;
+   s+=`<path class="r" d="M138,158 L150,78 L198,126 Z"/><path class="r" d="M262,158 L250,78 L202,126 Z"/>`;
+   s+=`<circle class="r" cx="200" cy="225" r="95"/>`;
+   s+=eyes(165,235,205,11)+smile(200,255,16);
+   s+=poly([[178,268],[186,290],[194,270]],'fill="#fff"')+poly([[206,270],[214,290],[222,268]],'fill="#fff"');
+   return {n:'박쥐',s};
+ },
+ kangaroo:g=>{
+   let s=deco(g)+groundEl(352);
+   s+=`<path class="r" d="M285,320 Q350,315 372,270 Q340,262 300,285 Z"/>`;
+   s+=`<path class="r" d="M148,118 L136,42 L172,95 Z"/><path class="r" d="M252,118 L264,42 L228,95 Z"/>`;
+   s+=`<circle class="r" cx="200" cy="130" r="55"/>`;
+   s+=`<ellipse class="r" cx="200" cy="270" rx="90" ry="92"/>`;
+   s+=`<path class="r" d="M125,258 Q112,332 182,344 Q255,350 275,302 Q278,270 240,264 Q200,257 160,254 Q132,252 125,258 Z"/>`;
+   s+=`<path class="r" d="M182,252 L176,222 L196,244 Z"/><path class="r" d="M218,252 L224,222 L204,244 Z"/>`;
+   s+=`<circle class="r" cx="200" cy="280" r="34"/>`;
+   s+=eyes(188,212,274,5)+`<circle cx="200" cy="290" r="5" fill="${K}"/>`;
+   s+=`<ellipse class="r" cx="120" cy="348" rx="34" ry="13"/><ellipse class="r" cx="280" cy="348" rx="34" ry="13"/>`;
+   s+=eyes(178,222,120,8)+`<ellipse cx="200" cy="148" rx="10" ry="7" fill="${K}"/>`+smile(200,162,10);
+   return {n:'캥거루',s};
+ },
+ otter:g=>{
+   let s='';
+   s+=`<path class="r" d="M0,320 Q100,305 200,320 Q300,335 400,318 L400,400 L0,400 Z"/>`;
+   s+=`<circle class="r" cx="146" cy="108" r="15"/><circle class="r" cx="254" cy="108" r="15"/>`;
+   s+=`<circle class="r" cx="200" cy="162" r="72"/>`;
+   s+=`<ellipse class="r" cx="200" cy="292" rx="82" ry="70"/>`;
+   s+=`<circle class="r" cx="200" cy="280" r="24"/>`;
+   s+=`<path d="M188,266 L212,294 M212,266 L188,294" fill="none" stroke-width="3"/>`;
+   s+=`<ellipse class="r" cx="130" cy="272" rx="20" ry="34" transform="rotate(35 130 272)"/><ellipse class="r" cx="270" cy="272" rx="20" ry="34" transform="rotate(-35 270 272)"/>`;
+   s+=`<ellipse class="r" cx="200" cy="192" rx="40" ry="26"/>`;
+   s+=`<ellipse cx="200" cy="180" rx="12" ry="8" fill="${K}"/>`+eyes(168,232,145)+`<path d="M148,188 L118,182 M148,198 L120,204 M252,188 L282,182 M252,198 L280,204" fill="none" stroke-width="3.5"/>`;
+   return {n:'수달',s};
+ },
+};
+
+/* ================= 바다 ================= */
+function bubblesEl(g,n){let s='';for(let i=0;i<n;i++){s+=`<circle class="r" cx="${N(R(g,300,370))}" cy="${N(R(g,35,150))}" r="${N(R(g,7,14))}"/>`;}return s;}
+function sandEl(){return `<path class="r" d="M0,345 Q100,325 200,343 Q300,360 400,340 L400,400 L0,400 Z"/>`;}
+const SEA={
+ fish:g=>{
+   let s=bubblesEl(g,RI(g,2,3))+sandEl();
+   const rx=R(g,92,112),ry=R(g,58,74);
+   s+=`<path class="r" d="M${N(230-rx)},197 L58,140 L58,255 Z"/>`;
+   s+=`<ellipse class="r" cx="230" cy="197" rx="${N(rx)}" ry="${N(ry)}"/>`;
+   if(g()<0.7)s+=`<path class="r" d="M${N(230-rx*0.45)},${N(197-ry*0.9)} Q230,${N(197-ry-42)} ${N(230+rx*0.35)},${N(197-ry*0.88)} Z"/>`;
+   s+=`<ellipse class="r" cx="222" cy="222" rx="30" ry="17" transform="rotate(-18 222 222)"/>`;
+   const ns=RI(g,0,3);
+   for(let i=0;i<ns;i++)s+=`<circle class="r" cx="${N(230+R(g,-40,30))}" cy="${N(197+R(g,-25,25))}" r="${N(R(g,9,14))}"/>`;
+   s+=`<circle cx="${N(230+rx*0.6)}" cy="180" r="10" fill="${K}"/>`+smile(230+rx*0.72,215,12);
+   return {n:'물고기',s:flipWrap(s,g()<0.4)};
+ },
+ whale:g=>{
+   let s=bubblesEl(g,RI(g,1,3))+sandEl();
+   s+=`<path class="r" d="M318,228 L372,180 L364,232 Z"/><path class="r" d="M318,236 L374,272 L362,234 Z"/>`;
+   s+=`<path class="r" d="M45,250 A140,${N(R(g,100,120))} 0 0 1 325,250 Z"/>`;
+   s+=`<path class="r" d="M170,250 Q195,225 235,250 Z"/>`;
+   s+=`<path d="M110,128 Q100,100 84,92 M110,128 Q116,98 132,90" fill="none"/>`;
+   s+=`<circle class="r" cx="88" cy="70" r="9"/><circle class="r" cx="128" cy="62" r="7"/>`;
+   s+=`<circle cx="105" cy="185" r="10" fill="${K}"/>`+smile(120,215,16);
+   return {n:'고래',s:flipWrap(s,g()<0.35)};
+ },
+ octopus:g=>{
+   let s=bubblesEl(g,RI(g,1,3))+sandEl();
+   const xs=[122,161,200,239,278];
+   xs.forEach((x,i)=>{const d=i%2?1:-1;
+     s+=`<path class="r" d="M${x-13},232 Q${x-18+d*4},298 ${x-32+d*6},326 Q${x-8},346 ${x+3},320 Q${x+10},284 ${x+13},232 Z"/>`;});
+   s+=`<circle class="r" cx="200" cy="165" r="${N(R(g,88,97))}"/>`;
+   s+=eyes(163,237,158)+smile(200,192,16)+cheeks(g,128,272,180);
+   if(g()<0.35)s+=bow(g,200,72);
+   return {n:'문어',s};
+ },
+ crab:g=>{
+   let s=bubblesEl(g,RI(g,1,2))+sandEl();
+   s+=`<path d="M132,192 Q96,178 94,162 M268,192 Q304,178 306,162" fill="none"/>`;
+   s+=`<circle class="r" cx="92" cy="146" r="${N(R(g,25,31))}"/><circle class="r" cx="72" cy="122" r="12"/>`;
+   s+=`<circle class="r" cx="308" cy="146" r="${N(R(g,25,31))}"/><circle class="r" cx="328" cy="122" r="12"/>`;
+   s+=`<path d="M140,282 Q112,306 96,326 M170,292 Q158,318 150,338 M260,282 Q288,306 304,326 M230,292 Q242,318 250,338" fill="none"/>`;
+   s+=`<path d="M172,158 L166,120 M228,158 L234,120" fill="none"/>`;
+   s+=`<circle cx="166" cy="112" r="10" fill="#fff"/><circle cx="234" cy="112" r="10" fill="#fff"/>`;
+   s+=`<ellipse class="r" cx="200" cy="232" rx="${N(R(g,86,96))}" ry="${N(R(g,58,66))}"/>`;
+   s+=eyes(170,230,214,8)+smile(200,246,15);
+   return {n:'게',s};
+ },
+ turtle:g=>{
+   let s=bubblesEl(g,RI(g,1,3))+sandEl();
+   s+=`<circle class="r" cx="318" cy="232" r="34"/>`;
+   s+=`<ellipse class="r" cx="122" cy="296" rx="30" ry="19"/><ellipse class="r" cx="262" cy="298" rx="30" ry="19"/>`;
+   s+=`<path class="r" d="M78,288 L52,270 L58,296 Z"/>`;
+   s+=`<ellipse class="r" cx="192" cy="290" rx="122" ry="18"/>`;
+   s+=`<path class="r" d="M85,285 A112,${N(R(g,88,100))} 0 0 1 300,285 Z"/>`;
+   s+=`<circle class="r" cx="145" cy="248" r="18"/><circle class="r" cx="195" cy="222" r="18"/><circle class="r" cx="245" cy="248" r="18"/>`;
+   s+=`<circle cx="325" cy="222" r="8" fill="${K}"/>`+smile(332,244,10);
+   return {n:'거북이',s:flipWrap(s,g()<0.35)};
+ },
+ jelly:g=>{
+   let s=bubblesEl(g,RI(g,1,3))+sandEl();
+   const xs=[128,164,200,236,272];
+   xs.forEach((x,i)=>{const d=i%2?1:-1;
+     s+=`<path class="r" d="M${x-6},218 Q${x-14*d-6},262 ${x-6},300 Q${x-2},316 ${x+8},302 Q${x+14*d+2},262 ${x+6},220 Z"/>`;});
+   s+=`<path class="r" d="M95,205 A105,${N(R(g,85,100))} 0 0 1 305,205 L305,216 Q200,236 95,216 Z"/>`;
+   s+=eyes(160,240,168)+smile(200,190,14)+cheeks(g,128,272,178);
+   return {n:'해파리',s};
+ },
+ starfish:g=>{
+   let s=bubblesEl(g,RI(g,1,3))+sandEl();
+   s+=star(200,212,R(g,112,125),R(g,48,56),5,R(g,-100,-80));
+   s+=eyes(178,222,196,8)+smile(200,218,12)+cheeks(g,158,242,208);
+   return {n:'불가사리',s};
+ },
+ shark:g=>{
+   let s=bubblesEl(g,RI(g,1,3))+sandEl();
+   s+=`<path class="r" d="M108,205 L44,148 L68,205 L44,258 Z"/>`;
+   s+=`<path class="r" d="M188,150 L218,${N(R(g,88,105))} L250,152 Z"/>`;
+   s+=`<ellipse class="r" cx="215" cy="205" rx="${N(R(g,102,115))}" ry="${N(R(g,55,66))}"/>`;
+   s+=`<ellipse class="r" cx="205" cy="238" rx="30" ry="16" transform="rotate(-22 205 238)"/>`;
+   s+=`<path d="M255,182 L255,196 M278,178 L278,192" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="292" cy="185" r="9" fill="${K}"/><path d="M310,215 Q290,232 268,226" fill="none"/><path d="M292,222 L298,232 L286,230 Z" fill="#fff"/>`;
+   return {n:'상어',s:flipWrap(s,g()<0.4)};
+ },
+ puffer:g=>{
+   let s=bubblesEl(g,2)+sandEl(); const cx=210,cy=190,r=90;
+   for(let k=0;k<12;k++){const a=k*30*Math.PI/180;
+     s+=poly([[cx+Math.cos(a-0.12)*r,cy+Math.sin(a-0.12)*r],[cx+Math.cos(a)*(r+30),cy+Math.sin(a)*(r+30)],[cx+Math.cos(a+0.12)*r,cy+Math.sin(a+0.12)*r]]);}
+   s+=`<circle class="r" cx="${cx}" cy="${cy}" r="${r}"/>`;
+   s+=`<ellipse class="r" cx="${cx-2}" cy="${cy+38}" rx="26" ry="15" transform="rotate(-15 ${cx-2} ${cy+38})"/>`;
+   s+=`<ellipse class="r" cx="${cx-62}" cy="${cy-8}" rx="14" ry="9"/><ellipse class="r" cx="${cx-62}" cy="${cy+10}" rx="14" ry="9"/>`;
+   s+=eyes(cx-22,cx+42,cy-28,9);
+   return {n:'복어',s};
+ },
+ dolphin:g=>{
+   let s=bubblesEl(g,2);
+   s+=`<path d="M40,330 Q90,315 140,328 Q200,340 260,328 Q320,316 370,330" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M182,142 Q192,96 226,100 L232,144 Z"/>`;
+   s+=`<path class="r" d="M78,242 L34,204 L56,250 L36,288 Z"/>`;
+   s+=`<path class="r" d="M70,245 Q100,138 230,136 Q322,142 345,196 Q315,252 220,258 Q120,260 70,245 Z"/>`;
+   s+=`<ellipse class="r" cx="205" cy="228" rx="34" ry="17" transform="rotate(-15 205 228)"/>`;
+   s+=`<circle cx="298" cy="178" r="9" fill="${K}"/>`+smile(322,205,10);
+   return {n:'돌고래',s};
+ },
+ squid:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path class="r" d="M200,42 Q150,86 148,152 L252,152 Q250,86 200,42 Z"/>`;
+   s+=`<path class="r" d="M156,90 L110,120 L158,128 Z"/><path class="r" d="M244,90 L290,120 L242,128 Z"/>`;
+   const xs=[152,176,200,224,248];
+   xs.forEach((x,i)=>{const d=i%2?8:-8;
+     s+=`<path class="r" d="M${x-8},200 Q${x-8+d},260 ${x-4+d},296 Q${x+d},310 ${x+6+d},294 Q${x+8+d},258 ${x+8},204 Z"/>`;});
+   s+=`<path class="r" d="M148,152 L252,152 Q256,205 200,212 Q144,205 148,152 Z"/>`;
+   s+=eyes(176,224,180,9)+smile(200,194,10);
+   return {n:'오징어',s};
+ },
+ shrimp:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path d="M132,148 Q80,120 55,130 M136,162 Q85,155 62,172" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M258,282 L308,252 L312,300 Z"/><path class="r" d="M252,292 L296,318 L252,322 Z"/>`;
+   s+=`<path class="r" d="M130,150 Q240,105 292,180 Q315,245 262,290 Q225,315 190,300 Q230,285 244,240 Q252,185 195,172 Q155,164 130,150 Z"/>`;
+   s+=`<path d="M205,140 Q230,160 232,190 M240,150 Q262,175 258,208" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="152" cy="152" r="9" fill="${K}"/>`;
+   return {n:'새우',s};
+ },
+ seahorse:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path class="r" d="M178,132 L126,140 L178,158 Z"/>`;
+   s+=`<path class="r" d="M212,120 L200,86 L228,96 L248,82 L252,116 Z"/>`;
+   s+=`<circle class="r" cx="205" cy="150" r="42"/>`;
+   s+=`<path class="r" d="M262,222 L302,202 L298,242 L268,254 Z"/>`;
+   s+=`<ellipse class="r" cx="222" cy="245" rx="48" ry="72"/>`;
+   s+=`<circle class="r" cx="196" cy="330" r="26"/><circle class="r" cx="196" cy="330" r="12"/>`;
+   s+=`<path d="M190,215 L252,222 M186,245 L256,250 M190,275 L250,278" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="196" cy="142" r="9" fill="${K}"/>`;
+   return {n:'해마',s};
+ },
+ seal:g=>{
+   let s=bubblesEl(g,1)+sandEl();
+   s+=`<circle class="r" cx="200" cy="88" r="34"/>`+star(200,88,15,6.5);
+   s+=`<path class="r" d="M172,155 Q140,270 92,322 Q200,352 308,322 Q260,270 228,155 Z"/>`;
+   s+=`<ellipse class="r" cx="98" cy="330" rx="34" ry="16" transform="rotate(-18 98 330)"/><ellipse class="r" cx="302" cy="330" rx="34" ry="16" transform="rotate(18 302 330)"/>`;
+   s+=`<circle class="r" cx="200" cy="150" r="60"/>`;
+   s+=`<ellipse cx="200" cy="152" rx="11" ry="8" fill="${K}"/>`+eyes(172,134,134,8).replace('cx="134"','cx="228"')+smile(200,168,11);
+   s+=`<path d="M148,158 L120,152 M148,170 L122,174 M252,158 L280,152 M252,170 L278,174" fill="none" stroke-width="3.5"/>`;
+   return {n:'물개',s};
+ },
+ shell:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path class="r" d="M200,325 L112,185 A112,95 0 0 1 288,185 Z"/>`;
+   s+=`<path d="M200,325 L155,140 M200,325 L200,118 M200,325 L245,140" fill="none" stroke-width="4"/>`;
+   s+=`<circle class="r" cx="200" cy="245" r="24"/>`;
+   s+=`<circle cx="193" cy="240" r="4" fill="${K}"/><circle cx="207" cy="240" r="4" fill="${K}"/>`+smile(200,251,7);
+   return {n:'조개',s};
+ },
+ conch:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path class="r" d="M172,240 Q120,262 102,304 Q148,318 196,296 Q232,276 226,248 Z"/>`;
+   s+=`<circle class="r" cx="238" cy="192" r="82"/><circle class="r" cx="238" cy="192" r="52"/><circle class="r" cx="238" cy="192" r="24"/>`;
+   s+=poly([[196,122],[212,86],[230,114]])+poly([[244,110],[264,80],[280,114]]);
+   return {n:'소라',s};
+ },
+ ray:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path d="M302,240 Q352,262 368,306" fill="none" stroke-width="5"/>`;
+   s+=`<path class="r" d="M200,108 Q330,165 315,235 Q255,272 200,266 Q145,272 85,235 Q70,165 200,108 Z"/>`;
+   s+=eyes(165,235,175,9)+smile(200,208,14)+`<path d="M168,228 L180,228 M194,235 L206,235 M220,228 L232,228" fill="none" stroke-width="4"/>`;
+   return {n:'가오리',s};
+ },
+ submarine:g=>{
+   let s=bubblesEl(g,3);
+   s+=`<path class="r" d="M0,352 Q100,338 200,352 Q300,364 400,350 L400,400 L0,400 Z"/>`;
+   s+=`<rect class="r" x="175" y="130" width="58" height="48" rx="10"/>`;
+   s+=`<path d="M186,130 L186,102 L212,102 M212,94 L212,110" fill="none" stroke-width="5"/>`;
+   s+=`<rect class="r" x="62" y="170" width="276" height="96" rx="48"/>`;
+   s+=`<ellipse class="r" cx="52" cy="200" rx="12" ry="24"/><ellipse class="r" cx="52" cy="238" rx="12" ry="24"/>`;
+   s+=`<circle class="r" cx="130" cy="218" r="16"/><circle class="r" cx="200" cy="218" r="16"/><circle class="r" cx="270" cy="218" r="16"/>`;
+   return {n:'잠수함',s};
+ },
+ lighthouse:g=>{
+   let s='';
+   if(g()<0.8)s+=sunEl(g,52,64,29);
+   s+=birdsEl(280,80);
+   s+=`<path class="r" d="M0,330 Q100,315 200,330 Q300,345 400,326 L400,400 L0,400 Z"/>`;
+   s+=`<ellipse class="r" cx="140" cy="345" rx="55" ry="22"/><ellipse class="r" cx="255" cy="350" rx="48" ry="20"/>`;
+   s+=poly([[158,120],[242,120],[268,330],[132,330]]);
+   s+=poly([[151,168],[249,168],[254,208],[146,208]]);
+   s+=poly([[141,248],[259,248],[264,288],[136,288]]);
+   s+=`<rect class="r" x="168" y="82" width="64" height="40" rx="6"/>`;
+   s+=poly([[160,82],[240,82],[200,48]]);
+   s+=sparkle(120,70,0.9)+sparkle(285,105,0.8);
+   return {n:'등대',s};
+ },
+ clown:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path class="r" d="M128,195 L62,142 L62,252 Z"/>`;
+   s+=`<path class="r" d="M178,140 Q212,96 248,142 Z"/>`;
+   s+=`<ellipse class="r" cx="225" cy="195" rx="100" ry="65"/>`;
+   s+=`<path class="r" d="M162,152 Q186,196 162,240 Q147,196 162,152 Z"/>`;
+   s+=`<path class="r" d="M225,132 Q252,195 225,258 Q198,195 225,132 Z"/>`;
+   s+=`<path class="r" d="M288,157 Q306,195 286,233 Q272,195 288,157 Z"/>`;
+   s+=`<ellipse class="r" cx="235" cy="228" rx="28" ry="15" transform="rotate(-15 235 228)"/>`;
+   s+=`<circle cx="300" cy="180" r="9" fill="${K}"/>`+smile(310,208,10);
+   return {n:'흰동가리',s};
+ },
+ lobster:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path d="M178,128 Q150,85 112,72 M222,128 Q250,85 288,72" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M148,180 Q105,165 92,125 Q122,108 148,142 Z"/><circle class="r" cx="88" cy="108" r="22"/><circle class="r" cx="70" cy="88" r="13"/>`;
+   s+=`<path class="r" d="M252,180 Q295,165 308,125 Q278,108 252,142 Z"/><circle class="r" cx="312" cy="108" r="22"/><circle class="r" cx="330" cy="88" r="13"/>`;
+   s+=`<path d="M162,262 L128,285 M158,295 L130,318 M238,262 L272,285 M242,295 L270,318" fill="none" stroke-width="4"/>`;
+   s+=`<ellipse class="r" cx="200" cy="185" rx="58" ry="48"/>`;
+   s+=`<rect class="r" x="152" y="228" width="96" height="38" rx="17"/>`;
+   s+=`<rect class="r" x="162" y="262" width="76" height="34" rx="15"/>`;
+   s+=`<rect class="r" x="172" y="292" width="56" height="30" rx="13"/>`;
+   s+=`<path class="r" d="M182,318 L145,352 L200,340 L255,352 L218,318 Z"/>`;
+   s+=eyes(180,220,172,7)+smile(200,196,9);
+   return {n:'랍스터',s};
+ },
+ urchin:g=>{
+   let s=bubblesEl(g,2)+sandEl(); const cy=205, r=78;
+   for(let k=0;k<16;k++){const a=k*22.5*Math.PI/180;
+     s+=poly([[200+Math.cos(a-0.08)*r,cy+Math.sin(a-0.08)*r],[200+Math.cos(a)*(r+52),cy+Math.sin(a)*(r+52)],[200+Math.cos(a+0.08)*r,cy+Math.sin(a+0.08)*r]]);}
+   s+=`<circle class="r" cx="200" cy="${cy}" r="${r}"/>`;
+   s+=eyes(175,225,cy-15,8)+smile(200,cy+15,11);
+   return {n:'성게',s};
+ },
+ coral:g=>{
+   let s=bubblesEl(g,3)+sandEl();
+   s+=`<path d="M62,345 Q55,300 72,268 Q80,250 68,238" fill="none" stroke-width="5"/>`;
+   s+=`<path class="r" d="M130,345 L130,290 Q130,250 100,228 Q95,205 118,212 Q140,222 143,258 Q148,222 172,205 Q194,196 188,216 Q168,235 162,275 L160,345 Z"/>`;
+   s+=`<circle class="r" cx="255" cy="292" r="34"/><circle class="r" cx="292" cy="265" r="26"/><circle class="r" cx="228" cy="262" r="24"/><circle class="r" cx="262" cy="236" r="20"/>`;
+   s+=`<ellipse class="r" cx="310" cy="120" rx="24" ry="14"/><path class="r" d="M286,120 L262,104 L262,136 Z"/><circle cx="320" cy="116" r="4" fill="${K}"/>`;
+   return {n:'산호',s};
+ },
+ treasure:g=>{
+   let s=bubblesEl(g,3)+sandEl();
+   s+=`<circle class="r" cx="90" cy="315" r="16"/><circle class="r" cx="315" cy="320" r="16"/><circle class="r" cx="330" cy="290" r="12"/>`;
+   s+=`<path d="M84,309 L96,321 M96,309 L84,321 M309,314 L321,326 M321,314 L309,326" fill="none" stroke-width="3"/>`;
+   s+=`<path class="r" d="M105,205 Q105,148 200,148 Q295,148 295,205 L295,222 L105,222 Z"/>`;
+   s+=`<rect class="r" x="105" y="222" width="190" height="105" rx="8"/>`;
+   s+=`<rect class="r" x="132" y="155" width="18" height="172"/><rect class="r" x="250" y="155" width="18" height="172"/>`;
+   s+=`<rect class="r" x="186" y="212" width="28" height="34" rx="6"/><circle cx="200" cy="226" r="5" fill="${K}"/>`;
+   s+=star(200,110,20,8);
+   return {n:'보물상자',s};
+ },
+ sailboat:g=>{
+   let s='';
+   if(g()<0.8)s+=sunEl(g,340,62,29);
+   s+=birdsEl(90,90);
+   s+=`<path class="r" d="M0,318 Q100,300 200,318 Q300,335 400,315 L400,400 L0,400 Z"/>`;
+   s+=`<path d="M200,115 L200,290" fill="none" stroke-width="6"/>`;
+   s+=`<path class="r" d="M192,125 L192,282 L95,282 Z"/>`;
+   s+=`<path class="r" d="M208,145 L208,282 L305,282 Z"/>`;
+   s+=`<path class="r" d="M200,115 L252,128 L200,142 Z"/>`;
+   s+=`<path class="r" d="M92,296 L308,296 L272,352 L128,352 Z"/>`;
+   s+=`<circle class="r" cx="160" cy="322" r="10"/><circle class="r" cx="202" cy="322" r="10"/><circle class="r" cx="244" cy="322" r="10"/>`;
+   return {n:'돛단배',s};
+ },
+};
+
+/* ================= 새와 곤충 ================= */
+const BUG={
+ butterfly:g=>{
+   let s=deco(g);
+   const wrx=R(g,80,90),wry=R(g,68,78);
+   s+=`<ellipse class="r" cx="118" cy="150" rx="${N(wrx)}" ry="${N(wry)}"/><ellipse class="r" cx="282" cy="150" rx="${N(wrx)}" ry="${N(wry)}"/>`;
+   s+=`<ellipse class="r" cx="133" cy="285" rx="${N(wrx*0.76)}" ry="${N(wry*0.8)}"/><ellipse class="r" cx="267" cy="285" rx="${N(wrx*0.76)}" ry="${N(wry*0.8)}"/>`;
+   s+=`<circle class="r" cx="112" cy="148" r="${N(R(g,18,26))}"/><circle class="r" cx="288" cy="148" r="${N(R(g,18,26))}"/>`;
+   if(g()<0.6)s+=`<circle class="r" cx="130" cy="287" r="16"/><circle class="r" cx="270" cy="287" r="16"/>`;
+   s+=`<ellipse class="r" cx="200" cy="222" rx="25" ry="92"/><circle class="r" cx="200" cy="108" r="27"/>`;
+   s+=`<path d="M188,86 Q168,48 148,42 M212,86 Q232,48 252,42" fill="none"/><circle cx="148" cy="42" r="7" fill="${K}"/><circle cx="252" cy="42" r="7" fill="${K}"/>`;
+   s+=`<circle cx="192" cy="104" r="4.5" fill="${K}"/><circle cx="208" cy="104" r="4.5" fill="${K}"/>`+smile(200,116,8);
+   return {n:'나비',s};
+ },
+ bee:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="175" cy="118" rx="46" ry="30" transform="rotate(-28 175 118)"/><ellipse class="r" cx="265" cy="118" rx="46" ry="30" transform="rotate(28 265 118)"/>`;
+   s+=`<path class="r" d="M310,208 L352,225 L310,242 Z"/>`;
+   s+=`<ellipse class="r" cx="215" cy="225" rx="98" ry="72"/>`;
+   s+=`<rect class="r" x="165" y="163" width="30" height="124"/><rect class="r" x="228" y="166" width="30" height="118"/>`;
+   s+=`<circle class="r" cx="112" cy="225" r="42"/>`;
+   s+=`<path d="M96,190 Q82,160 66,152 M120,186 Q118,155 130,142" fill="none"/><circle cx="66" cy="152" r="6" fill="${K}"/><circle cx="130" cy="142" r="6" fill="${K}"/>`;
+   s+=`<circle cx="102" cy="216" r="8" fill="${K}"/>`+smile(102,238,10)+cheeks(g,80,132,244);
+   return {n:'꿀벌',s:flipWrap(s,g()<0.35)};
+ },
+ ladybug:g=>{
+   let s=deco(g)+groundEl(352);
+   s+=`<circle class="r" cx="200" cy="128" r="${N(R(g,42,50))}"/>`;
+   s+=`<path d="M175,95 Q160,70 145,62 M225,95 Q240,70 255,62" fill="none"/><circle cx="145" cy="62" r="6" fill="${K}"/><circle cx="255" cy="62" r="6" fill="${K}"/>`;
+   s+=`<circle class="r" cx="200" cy="238" r="${N(R(g,100,110))}"/>`;
+   s+=`<path d="M200,138 L200,342" fill="none"/>`;
+   const n=RI(g,4,6), pos=[[150,190],[250,190],[135,262],[265,262],[175,315],[225,315]];
+   for(let i=0;i<n;i++)s+=`<circle class="r" cx="${pos[i][0]}" cy="${pos[i][1]}" r="${N(R(g,13,19))}"/>`;
+   s+=eyes(182,218,120,7)+smile(200,138,9);
+   return {n:'무당벌레',s};
+ },
+ snail:g=>{
+   let s=deco(g)+groundEl(340);
+   s+=`<circle class="r" cx="108" cy="188" r="38"/>`;
+   s+=`<path class="r" d="M72,320 Q64,240 96,202 L142,214 Q120,255 128,320 Z"/>`;
+   s+=`<path class="r" d="M55,322 Q58,296 100,298 L305,298 Q332,298 330,322 Z"/>`;
+   const sr=R(g,85,95);
+   s+=`<circle class="r" cx="235" cy="${N(305-sr)}" r="${N(sr)}"/><circle class="r" cx="235" cy="${N(305-sr)}" r="${N(sr*0.63)}"/><circle class="r" cx="235" cy="${N(305-sr)}" r="${N(sr*0.3)}"/>`;
+   s+=`<path d="M92,158 Q80,130 66,122 M124,158 Q132,130 146,124" fill="none"/><circle cx="66" cy="122" r="6" fill="${K}"/><circle cx="146" cy="124" r="6" fill="${K}"/>`;
+   s+=eyes(96,122,182,6)+smile(108,200,9);
+   return {n:'달팽이',s:flipWrap(s,g()<0.3)};
+ },
+ bird:g=>{
+   let s=deco(g);
+   s+=`<path d="M40,352 L360,352" fill="none" stroke-width="6"/>`;
+   s+=`<path class="r" d="M112,240 L48,212 L64,250 Z"/><path class="r" d="M112,258 L52,268 L78,292 Z"/>`;
+   s+=`<circle class="r" cx="195" cy="235" r="${N(R(g,90,100))}"/>`;
+   s+=`<ellipse class="r" cx="160" cy="240" rx="${N(R(g,48,58))}" ry="33" transform="rotate(-22 160 240)"/>`;
+   s+=`<path class="r" d="M282,218 L330,232 L282,248 Z"/>`;
+   const c=RI(g,2,3);
+   for(let i=0;i<c;i++)s+=`<ellipse class="r" cx="${182+i*16}" cy="${142-(i%2)*12}" rx="9" ry="17" transform="rotate(${-18+i*16} ${182+i*16} ${142-(i%2)*12})"/>`;
+   s+=`<path d="M172,325 L165,352 M215,325 L220,352" fill="none"/>`;
+   s+=`<circle cx="245" cy="205" r="9" fill="${K}"/>`;
+   return {n:'참새',s:flipWrap(s,g()<0.4)};
+ },
+ owl:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M118,152 L128,98 L172,132 Z"/><path class="r" d="M282,152 L272,98 L228,132 Z"/>`;
+   s+=`<ellipse class="r" cx="200" cy="235" rx="${N(R(g,98,108))}" ry="${N(R(g,108,118))}"/>`;
+   s+=`<ellipse class="r" cx="112" cy="258" rx="26" ry="58" transform="rotate(14 112 258)"/><ellipse class="r" cx="288" cy="258" rx="26" ry="58" transform="rotate(-14 288 258)"/>`;
+   const er=R(g,36,42);
+   s+=`<circle class="r" cx="158" cy="192" r="${N(er)}"/><circle class="r" cx="242" cy="192" r="${N(er)}"/>`;
+   s+=`<circle cx="158" cy="192" r="13" fill="${K}"/><circle cx="242" cy="192" r="13" fill="${K}"/>`;
+   s+=`<path class="r" d="M188,232 L212,232 L200,258 Z"/>`;
+   s+=`<path d="M160,290 Q200,315 240,290 M170,315 Q200,335 230,315" fill="none" stroke-width="4"/>`;
+   s+=`<path d="M180,342 L175,368 M220,342 L225,368" fill="none"/>`;
+   return {n:'부엉이',s};
+ },
+ dragonfly:g=>{
+   let s=deco(g);
+   const wr=R(g,62,75);
+   s+=`<ellipse class="r" cx="128" cy="185" rx="${N(wr)}" ry="22" transform="rotate(-16 128 185)"/><ellipse class="r" cx="272" cy="185" rx="${N(wr)}" ry="22" transform="rotate(16 272 185)"/>`;
+   s+=`<ellipse class="r" cx="133" cy="232" rx="${N(wr*0.85)}" ry="19" transform="rotate(-7 133 232)"/><ellipse class="r" cx="267" cy="232" rx="${N(wr*0.85)}" ry="19" transform="rotate(7 267 232)"/>`;
+   s+=`<ellipse class="r" cx="200" cy="255" rx="16" ry="95"/>`;
+   s+=`<path d="M186,290 L214,290 M186,315 L214,315" fill="none" stroke-width="4"/>`;
+   s+=`<circle class="r" cx="200" cy="140" r="27"/>`;
+   s+=`<path d="M188,118 Q175,95 160,88 M212,118 Q225,95 240,88" fill="none"/>`;
+   s+=eyes(190,210,136,5)+smile(200,148,7);
+   return {n:'잠자리',s};
+ },
+ caterpillar:g=>{
+   let s=deco(g)+groundEl(330);
+   const ys=[268,282,278,262], xs=[168,232,294,344];
+   for(let i=xs.length-1;i>=0;i--)s+=`<circle class="r" cx="${xs[i]}" cy="${ys[i]}" r="${N(R(g,34,40))}"/>`;
+   s+=`<circle class="r" cx="102" cy="248" r="46"/>`;
+   s+=`<path d="M86,212 Q74,184 60,176 M118,212 Q128,184 142,178" fill="none"/><circle cx="60" cy="176" r="6" fill="${K}"/><circle cx="142" cy="178" r="6" fill="${K}"/>`;
+   s+=eyes(88,116,242,7)+smile(102,262,10)+cheeks(g,70,134,258);
+   return {n:'애벌레',s:flipWrap(s,g()<0.3)};
+ },
+ ant:g=>{
+   let s=deco(g)+groundEl(340);
+   s+=`<path d="M118,215 Q100,185 82,178 M146,210 Q140,180 152,165" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="82" cy="178" r="6" fill="${K}"/><circle cx="152" cy="165" r="6" fill="${K}"/>`;
+   s+=`<path d="M180,270 Q160,300 148,322 M200,272 Q200,305 198,326 M225,268 Q245,300 258,322 M175,255 Q145,270 120,278 M240,250 Q272,262 295,268" fill="none" stroke-width="4"/>`;
+   s+=`<circle class="r" cx="128" cy="240" r="36"/><circle class="r" cx="192" cy="248" r="28"/><circle class="r" cx="266" cy="250" r="44"/>`;
+   s+=eyes(114,142,232,7)+smile(128,252,9);
+   return {n:'개미',s};
+ },
+ spider:g=>{
+   let s='';
+   s+=`<path d="M20,20 L110,110 M60,10 L120,86 M10,62 L88,120 M28,88 Q60,72 96,96 M12,40 Q50,34 78,64" fill="none" stroke-width="3.5"/>`;
+   s+=`<path d="M200,20 L200,118" fill="none" stroke-width="4"/>`;
+   const legs=[[150,200,90,150,60,215],[150,225,85,215,62,275],[152,250,95,275,80,330],[160,272,120,310,112,352]];
+   legs.forEach(l=>{s+=`<path d="M${l[0]},${l[1]} Q${l[2]},${l[3]} ${l[4]},${l[5]}" fill="none" stroke-width="5"/>
+   <path d="M${400-l[0]},${l[1]} Q${400-l[2]},${l[3]} ${400-l[4]},${l[5]}" fill="none" stroke-width="5"/>`;});
+   s+=`<circle class="r" cx="200" cy="255" r="78"/>`;
+   s+=`<circle class="r" cx="176" cy="242" r="12"/><circle class="r" cx="224" cy="242" r="12"/>`;
+   s+=`<circle class="r" cx="200" cy="152" r="40"/>`;
+   s+=eyes(184,216,146,7)+smile(200,162,8);
+   return {n:'거미',s};
+ },
+ stag:g=>{
+   let s=deco(g)+groundEl(348);
+   s+=`<path class="r" d="M172,140 Q120,118 102,64 Q140,44 172,90 L192,130 Z"/>`;
+   s+=`<path class="r" d="M228,140 Q280,118 298,64 Q260,44 228,90 L208,130 Z"/>`;
+   s+=`<path d="M128,96 L146,92 M114,76 L134,74 M272,96 L254,92 M286,76 L266,74" fill="none" stroke-width="3.5"/>`;
+   s+=poly([[162,178],[238,178],[224,132],[176,132]]);
+   s+=`<path d="M138,225 L100,245 M262,225 L300,245 M145,265 L108,292 M255,265 L292,292 M165,320 L140,348 M235,320 L260,348" fill="none" stroke-width="4"/>`;
+   s+=`<ellipse class="r" cx="200" cy="212" rx="62" ry="38"/>`;
+   s+=`<ellipse class="r" cx="200" cy="292" rx="74" ry="58"/>`;
+   s+=eyes(184,216,160,6)+`<path d="M200,300 L200,330" fill="none" stroke-width="4"/>`;
+   return {n:'사슴벌레',s};
+ },
+ cicada:g=>{
+   let s=deco(g)+groundEl(352);
+   s+=`<ellipse class="r" cx="200" cy="150" rx="58" ry="34"/>`;
+   s+=`<circle class="r" cx="148" cy="140" r="16"/><circle class="r" cx="252" cy="140" r="16"/>`;
+   s+=`<ellipse class="r" cx="200" cy="240" rx="52" ry="88"/>`;
+   s+=`<path d="M162,220 L238,220 M158,252 L242,252 M164,284 L236,284" fill="none" stroke-width="4"/>`;
+   s+=`<ellipse class="r" cx="132" cy="240" rx="30" ry="82" transform="rotate(20 132 240)"/>`;
+   s+=`<ellipse class="r" cx="268" cy="240" rx="30" ry="82" transform="rotate(-20 268 240)"/>`;
+   s+=`<circle cx="148" cy="140" r="7" fill="${K}"/><circle cx="252" cy="140" r="7" fill="${K}"/>`+smile(200,160,10);
+   return {n:'매미',s};
+ },
+ parrot:g=>{
+   let s=deco(g);
+   s+=`<path d="M60,330 L340,330" fill="none" stroke-width="7"/>`;
+   s+=`<ellipse class="r" cx="150" cy="105" rx="12" ry="26" transform="rotate(-25 150 105)"/><ellipse class="r" cx="175" cy="92" rx="12" ry="28" transform="rotate(-8 175 92)"/><ellipse class="r" cx="202" cy="94" rx="12" ry="26" transform="rotate(12 202 94)"/>`;
+   s+=`<path class="r" d="M162,300 L118,352 L150,352 L186,312 Z"/><path class="r" d="M185,308 L162,362 L192,360 L212,315 Z"/>`;
+   s+=`<ellipse class="r" cx="195" cy="225" rx="72" ry="100"/>`;
+   s+=`<ellipse class="r" cx="168" cy="240" rx="34" ry="66" transform="rotate(12 168 240)"/>`;
+   s+=`<circle class="r" cx="205" cy="130" r="52"/>`;
+   s+=`<path class="r" d="M248,118 Q288,120 284,150 Q266,166 246,152 Z"/>`;
+   s+=`<circle cx="222" cy="120" r="10" fill="#fff"/><circle cx="222" cy="120" r="5" fill="${K}"/>`;
+   s+=`<path d="M175,322 L172,332 M195,322 L196,332" fill="none" stroke-width="4"/>`;
+   return {n:'앵무새',s};
+ },
+ swan:g=>{
+   let s='';
+   if(g()<0.7)s+=sunEl(g,335,62,28);
+   s+=`<path class="r" d="M0,318 Q100,302 200,318 Q300,332 400,315 L400,400 L0,400 Z"/>`;
+   s+=`<path class="r" d="M135,268 Q118,315 195,322 Q290,328 312,272 Q318,248 288,252 L200,262 Z"/>`;
+   s+=`<path d="M160,300 Q200,282 245,300 M175,312 Q210,298 250,310" fill="none" stroke-width="3.5"/>`;
+   s+=`<path class="r" d="M150,262 Q128,190 162,148 Q192,118 182,92 Q182,62 212,64 Q238,68 232,98 Q225,142 210,180 Q198,222 206,258 Z"/>`;
+   s+=poly([[228,72],[262,80],[230,94]]);
+   s+=`<circle cx="212" cy="78" r="6" fill="${K}"/>`;
+   return {n:'백조',s};
+ },
+ flamingo:g=>{
+   let s='';
+   if(g()<0.7)s+=sunEl(g,58,64,28);
+   s+=`<path class="r" d="M0,332 Q100,318 200,332 Q300,345 400,330 L400,400 L0,400 Z"/>`;
+   s+=`<path d="M205,240 L205,330 M205,330 L188,352 M205,330 L222,352 M172,238 Q150,260 168,278 M168,278 L152,290" fill="none" stroke-width="5"/>`;
+   s+=`<ellipse class="r" cx="205" cy="185" rx="82" ry="62"/>`;
+   s+=`<path d="M155,205 Q200,235 262,200" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M148,168 Q98,158 100,110 Q102,72 138,68 Q168,66 168,94 Q168,114 148,116 Q136,132 152,150 Z"/>`;
+   s+=`<path class="r" d="M118,70 Q92,72 84,94 L118,96 Z"/>`;
+   s+=`<path d="M84,94 L100,96 L96,82 Z" fill="${K}" stroke="none"/>`;
+   s+=`<circle cx="132" cy="84" r="6" fill="${K}"/>`;
+   return {n:'플라밍고',s};
+ },
+ peacock:g=>{
+   let s=deco(g)+groundEl(355);
+   for(let k=-3;k<=3;k++){const a=k*26*Math.PI/180;
+     const x=200+Math.sin(a)*135, y=225-Math.cos(a)*135;
+     s+=`<ellipse class="r" cx="${N(x)}" cy="${N(y)}" rx="26" ry="62" transform="rotate(${N(k*26)} ${N(x)} ${N(y)})"/>`;
+     const x2=200+Math.sin(a)*158, y2=225-Math.cos(a)*158;
+     s+=`<circle class="r" cx="${N(x2)}" cy="${N(y2)}" r="13"/>`;}
+   s+=`<ellipse class="r" cx="200" cy="272" rx="48" ry="78"/>`;
+   s+=`<circle class="r" cx="200" cy="172" r="34"/>`;
+   s+=`<path d="M188,142 L180,118 M200,138 L200,112 M212,142 L220,118" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="180" cy="118" r="5" fill="${K}"/><circle cx="200" cy="112" r="5" fill="${K}"/><circle cx="220" cy="118" r="5" fill="${K}"/>`;
+   s+=poly([[188,180],[212,180],[200,196]]);
+   s+=eyes(188,212,166,6);
+   return {n:'공작',s};
+ },
+ chicken:g=>{
+   let s=deco(g)+groundEl(345);
+   s+=`<path class="r" d="M225,112 Q220,82 240,84 Q246,64 264,74 Q278,60 288,80 Q302,82 294,104 Z"/>`;
+   s+=`<path class="r" d="M118,240 Q80,210 82,168 Q112,180 132,206 Z"/><path class="r" d="M118,262 Q72,252 58,218 Q92,218 124,240 Z"/>`;
+   s+=`<ellipse class="r" cx="215" cy="235" rx="105" ry="88"/>`;
+   s+=`<ellipse class="r" cx="195" cy="250" rx="48" ry="32" transform="rotate(-12 195 250)"/>`;
+   s+=`<circle class="r" cx="252" cy="150" r="52"/>`;
+   s+=poly([[298,140],[338,152],[298,166]]);
+   s+=`<path class="r" d="M282,178 Q296,200 280,208 Q266,198 272,182 Z"/>`;
+   s+=`<circle cx="266" cy="138" r="8" fill="${K}"/>`;
+   s+=`<path d="M180,320 L174,345 M240,320 L246,345" fill="none" stroke-width="5"/>`;
+   return {n:'닭',s};
+ },
+ ostrich:g=>{
+   let s=deco(g)+groundEl(348);
+   s+=`<path d="M185,300 L180,348 M225,300 L230,348 M180,348 L165,348 M230,348 L245,348" fill="none" stroke-width="6"/>`;
+   s+=`<circle class="r" cx="140" cy="252" r="26"/><circle class="r" cx="268" cy="245" r="24"/>`;
+   s+=`<circle class="r" cx="205" cy="250" r="80"/>`;
+   s+=`<path class="r" d="M182,192 Q160,122 172,68 L198,68 Q192,125 212,184 Z"/>`;
+   s+=`<circle class="r" cx="185" cy="55" r="30"/>`;
+   s+=poly([[212,48],[250,58],[212,68]]);
+   s+=`<circle cx="192" cy="46" r="7" fill="${K}"/><path d="M180,28 L176,14 M192,26 L192,12" fill="none" stroke-width="3.5"/>`;
+   return {n:'타조',s};
+ },
+ toucan:g=>{
+   let s=deco(g);
+   s+=`<path d="M60,335 L340,335" fill="none" stroke-width="7"/>`;
+   s+=`<path class="r" d="M212,120 Q320,98 348,148 Q352,185 300,190 Q240,192 212,165 Z"/>`;
+   s+=`<path d="M332,150 Q300,170 258,170" fill="none" stroke-width="3.5"/>`;
+   s+=`<path class="r" d="M148,300 L108,352 L142,352 L175,310 Z"/>`;
+   s+=`<ellipse class="r" cx="175" cy="225" rx="80" ry="105"/>`;
+   s+=`<ellipse class="r" cx="172" cy="208" rx="48" ry="62"/>`;
+   s+=`<circle class="r" cx="192" cy="140" r="48"/>`;
+   s+=`<circle class="r" cx="205" cy="130" r="16"/><circle cx="205" cy="130" r="7" fill="${K}"/>`;
+   s+=`<path d="M162,328 L158,338 M185,328 L187,338" fill="none" stroke-width="4"/>`;
+   return {n:'투칸',s};
+ },
+ firefly:g=>{
+   let s='';
+   s+=star(75,75,16,7)+star(330,60,13,6)+star(345,290,14,6)+`<path class="r" d="M92,50 A30,30 0 1 1 71,15 A24,24 0 1 0 92,50 Z"/>`;
+   s+=`<ellipse class="r" cx="150" cy="118" rx="45" ry="27" transform="rotate(-30 150 118)"/><ellipse class="r" cx="250" cy="118" rx="45" ry="27" transform="rotate(30 250 118)"/>`;
+   s+=`<circle class="r" cx="200" cy="145" r="42"/>`;
+   s+=`<ellipse class="r" cx="200" cy="232" rx="55" ry="58"/>`;
+   s+=`<circle class="r" cx="200" cy="312" r="46"/>`;
+   let ray='';
+   for(let k=0;k<7;k++){const a=(k*25+15)*Math.PI/180;
+     ray+=`M${N(200+Math.cos(a)*58)},${N(312+Math.sin(a)*58)} L${N(200+Math.cos(a)*80)},${N(312+Math.sin(a)*80)} `;}
+   s+=`<path d="${ray}" fill="none" stroke-width="4"/>`;
+   s+=`<path d="M186,110 Q172,88 156,80 M214,110 Q228,88 244,80" fill="none" stroke-width="3.5"/>`;
+   s+=eyes(184,216,140,7)+smile(200,155,8);
+   return {n:'반딧불이',s};
+ },
+ grasshopper:g=>{
+   let s=deco(g)+groundEl(340);
+   s+=`<path d="M148,120 Q120,85 92,78 M172,112 Q160,80 172,58" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M262,238 Q330,212 344,255 Q346,280 320,278 L268,266 Z"/>`;
+   s+=`<path d="M330,276 L352,330 M352,330 L372,330" fill="none" stroke-width="5"/>`;
+   s+=`<ellipse class="r" cx="215" cy="245" rx="115" ry="48" transform="rotate(-8 215 245)"/>`;
+   s+=`<ellipse class="r" cx="255" cy="212" rx="85" ry="26" transform="rotate(-12 255 212)"/>`;
+   s+=`<circle class="r" cx="128" cy="215" r="42"/>`;
+   s+=`<path d="M155,288 L148,330 M195,295 L192,335 M235,295 L238,335" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="115" cy="205" r="9" fill="${K}"/>`+smile(114,228,9);
+   return {n:'메뚜기',s};
+ },
+ hummingbird:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="185" cy="115" rx="20" ry="60" transform="rotate(-30 185 115)"/>`;
+   s+=`<ellipse class="r" cx="255" cy="130" rx="18" ry="55" transform="rotate(15 255 130)"/>`;
+   s+=`<path class="r" d="M282,255 L330,235 L322,275 L342,290 L295,295 Z"/>`;
+   s+=`<ellipse class="r" cx="235" cy="215" rx="68" ry="45" transform="rotate(-20 235 215)"/>`;
+   s+=`<circle class="r" cx="172" cy="182" r="32"/>`;
+   s+=`<path d="M145,190 L72,215" fill="none" stroke-width="5"/>`;
+   s+=`<circle class="r" cx="62" cy="222" r="20"/>`;
+   for(let k=0;k<5;k++){const a=(k*72-90)*Math.PI/180;
+     s+=`<ellipse class="r" cx="${N(62+Math.cos(a)*30)}" cy="${N(222+Math.sin(a)*30)}" rx="11" ry="15" transform="rotate(${k*72} ${N(62+Math.cos(a)*30)} ${N(222+Math.sin(a)*30)})"/>`;}
+   s+=`<path d="M62,242 Q58,300 66,345" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="178" cy="175" r="7" fill="${K}"/>`;
+   return {n:'벌새',s};
+ },
+ rhinobeetle:g=>{
+   let s=deco(g)+groundEl(348);
+   s+=`<path class="r" d="M190,165 Q180,100 156,62 Q168,50 186,76 Q196,94 200,88 Q204,94 214,76 Q232,50 244,62 Q220,100 210,165 Z"/>`;
+   s+=poly([[158,195],[242,195],[228,150],[172,150]]);
+   s+=`<path d="M142,240 L102,262 M258,240 L298,262 M148,282 L110,310 M252,282 L290,310 M168,320 L145,350 M232,320 L255,350" fill="none" stroke-width="4"/>`;
+   s+=`<ellipse class="r" cx="200" cy="228" rx="66" ry="40"/>`;
+   s+=`<ellipse class="r" cx="200" cy="300" rx="78" ry="56"/>`;
+   s+=`<path d="M200,268 L200,340" fill="none" stroke-width="4"/>`;
+   s+=eyes(182,218,175,6);
+   return {n:'장수풍뎅이',s};
+ },
+};
+
+/* ================= 랜드마크 ================= */
+function skyDeco(g){let s='';if(g()<0.7)s+=sunEl(g,R(g,325,352),R(g,50,68),R(g,26,33));if(g()<0.6)s+=cloudEl(R(g,60,110),R(g,60,95),R(g,0.7,1));if(g()<0.4)s+=birdsEl(R(g,150,240),R(g,60,100));return s;}
+const LAND={
+ eiffel:g=>{
+   let s=skyDeco(g)+groundEl(348);
+   s+=`<path d="M200,52 L200,26" fill="none" stroke-width="5"/>`;
+   s+=`<path class="r" d="M200,52 Q212,160 278,330 L236,330 Q225,282 200,258 Q175,282 164,330 L122,330 Q188,160 200,52 Z"/>`;
+   s+=`<rect class="r" x="152" y="188" width="96" height="16" rx="6"/>`;
+   s+=`<rect class="r" x="130" y="252" width="140" height="16" rx="6"/>`;
+   s+=`<path d="M170,222 L230,240 M230,222 L170,240 M155,282 L245,306 M245,282 L155,306" fill="none" stroke-width="3.5"/>`;
+   return {n:'에펠탑',s};
+ },
+ bigben:g=>{
+   let s=skyDeco(g)+groundEl(352);
+   s+=`<rect class="r" x="140" y="308" width="120" height="44" rx="6"/>`;
+   s+=`<rect class="r" x="158" y="112" width="84" height="200"/>`;
+   s+=poly([[150,112],[250,112],[200,38]]);
+   s+=`<path d="M200,38 L200,20" fill="none" stroke-width="5"/><circle class="r" cx="200" cy="15" r="7"/>`;
+   s+=`<circle class="r" cx="200" cy="162" r="34"/>`;
+   s+=`<path d="M200,162 L200,140 M200,162 L216,170" fill="none" stroke-width="4"/>`;
+   s+=`<rect class="r" x="172" y="222" width="22" height="34" rx="6"/><rect class="r" x="206" y="222" width="22" height="34" rx="6"/>`;
+   s+=`<rect class="r" x="182" y="272" width="36" height="40" rx="6"/>`;
+   return {n:'빅벤',s};
+ },
+ pisa:g=>{
+   let s=skyDeco(g)+groundEl(350);
+   s+=`<g transform="rotate(-9 200 330)">`;
+   s+=`<rect class="r" x="152" y="292" width="96" height="52" rx="6"/>`;
+   for(let i=0;i<4;i++){const y=292-i*44;
+     s+=`<rect class="r" x="158" y="${y-44}" width="84" height="44"/>`;
+     s+=`<path d="M172,${y-44} L172,${y} M186,${y-44} L186,${y} M200,${y-44} L200,${y} M214,${y-44} L214,${y} M228,${y-44} L228,${y}" fill="none" stroke-width="3"/>`;}
+   s+=`<rect class="r" x="168" y="80" width="64" height="36" rx="8"/>`;
+   s+=`<path class="r" d="M168,80 L200,56 L232,80 Z"/>`;
+   s+=`</g>`;
+   return {n:'피사의 사탑',s};
+ },
+ liberty:g=>{
+   let s=skyDeco(g)+groundEl(355);
+   s+=`<rect class="r" x="142" y="298" width="116" height="55" rx="6"/><rect class="r" x="130" y="282" width="140" height="20" rx="6"/>`;
+   s+=`<path class="r" d="M262,102 Q270,82 282,78 Q292,96 284,112 Q272,120 264,114 Z"/>`;
+   s+=`<path class="r" d="M240,170 L264,104 L284,112 L260,178 Z"/>`;
+   s+=`<path class="r" d="M200,128 Q160,190 150,285 L250,285 Q240,190 200,128 Z"/>`;
+   s+=`<rect class="r" x="128" y="200" width="34" height="26" rx="5"/>`;
+   s+=`<circle class="r" cx="200" cy="112" r="27"/>`;
+   let cr='';
+   for(let k=-2;k<=2;k++){const a=k*24*Math.PI/180;
+     cr+=poly([[200+Math.sin(a-0.10)*28,112-Math.cos(a-0.10)*28],[200+Math.sin(a)*52,112-Math.cos(a)*52],[200+Math.sin(a+0.10)*28,112-Math.cos(a+0.10)*28]]);}
+   s+=cr;
+   s+=`<circle cx="192" cy="110" r="4" fill="${K}"/><circle cx="208" cy="110" r="4" fill="${K}"/>`+smile(200,122,7);
+   return {n:'자유의 여신상',s};
+ },
+ pyramid:g=>{
+   let s='';
+   s+=sunEl(g,340,62,30);
+   s+=`<path class="r" d="M0,332 Q120,318 240,332 Q330,342 400,330 L400,400 L0,400 Z"/>`;
+   s+=poly([[238,325],[322,205],[396,325]]);
+   s+=poly([[40,325],[185,105],[330,325]]);
+   s+=`<path d="M185,105 L225,325" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M76,330 Q70,280 86,240 L102,244 Q90,282 94,330 Z"/>`;
+   for(let k=0;k<5;k++){const a=k*40-80;const rad=a*Math.PI/180;
+     const x=94+Math.sin(rad)*36, y=232-Math.cos(rad)*12;
+     s+=`<ellipse class="r" cx="${N(x)}" cy="${N(y)}" rx="30" ry="11" transform="rotate(${N(a)} ${N(x)} ${N(y)})"/>`;}
+   return {n:'피라미드',s};
+ },
+ windmill:g=>{
+   let s=skyDeco(g)+groundEl(345);
+   s+=poly([[152,340],[248,340],[228,192],[172,192]]);
+   s+=`<path class="r" d="M164,192 A48,44 0 0 1 236,192 Z"/>`;
+   for(let k=0;k<4;k++){const a=k*90+45;const rad=a*Math.PI/180;
+     const x=200+Math.cos(rad)*72, y=148+Math.sin(rad)*72;
+     s+=`<ellipse class="r" cx="${N(x)}" cy="${N(y)}" rx="17" ry="56" transform="rotate(${a+90} ${N(x)} ${N(y)})"/>`;}
+   s+=`<circle class="r" cx="200" cy="148" r="15"/>`;
+   s+=`<path class="r" d="M182,340 L182,292 A18,18 0 0 1 218,292 L218,340 Z"/>`;
+   s+=`<circle class="r" cx="200" cy="245" r="14"/>`;
+   return {n:'풍차',s};
+ },
+ namsan:g=>{
+   let s=skyDeco(g);
+   s+=`<path class="r" d="M0,340 Q120,255 240,320 Q330,360 400,335 L400,400 L0,400 Z"/>`;
+   s+=`<rect class="r" x="188" y="152" width="24" height="145"/>`;
+   s+=`<ellipse class="r" cx="200" cy="142" rx="52" ry="24"/>`;
+   s+=`<ellipse class="r" cx="200" cy="118" rx="38" ry="16"/>`;
+   s+=`<path d="M200,102 L200,52 M188,72 L212,72" fill="none" stroke-width="5"/>`;
+   s+=`<circle class="r" cx="200" cy="45" r="8"/>`;
+   return {n:'남산타워',s};
+ },
+ cheom:g=>{
+   let s='';
+   s+=`<path class="r" d="M320,70 A40,40 0 1 1 293,26 A32,32 0 1 0 320,70 Z"/>`+star(120,70,16,7)+star(345,140,13,6);
+   s+=groundEl(350);
+   s+=`<path class="r" d="M158,345 Q146,250 176,175 L172,148 L228,148 L224,175 Q254,250 242,345 Z"/>`;
+   s+=`<rect class="r" x="164" y="122" width="72" height="28" rx="4"/>`;
+   s+=`<path d="M167,190 L233,190 M161,230 L239,230 M158,270 L242,270 M157,310 L243,310" fill="none" stroke-width="3.5"/>`;
+   s+=`<rect class="r" x="186" y="235" width="28" height="32"/>`;
+   return {n:'첨성대',s};
+ },
+ hanok:g=>{
+   let s=skyDeco(g)+groundEl(350);
+   s+=`<rect class="r" x="100" y="218" width="200" height="105"/>`;
+   s+=`<rect class="r" x="90" y="323" width="220" height="24" rx="5"/>`;
+   s+=`<path class="r" d="M42,215 Q60,208 95,202 Q200,95 305,202 Q340,208 358,215 Q330,228 200,228 Q70,228 42,215 Z"/>`;
+   s+=`<rect class="r" x="178" y="250" width="44" height="73"/>`;
+   s+=`<path d="M200,250 L200,323 M178,275 L222,275 M178,298 L222,298" fill="none" stroke-width="3"/>`;
+   s+=`<rect class="r" x="120" y="252" width="36" height="34"/><rect class="r" x="244" y="252" width="36" height="34"/>`;
+   s+=`<path d="M138,252 L138,286 M120,269 L156,269 M262,252 L262,286 M244,269 L280,269" fill="none" stroke-width="3"/>`;
+   return {n:'기와집',s};
+ },
+ arch:g=>{
+   let s=skyDeco(g)+groundEl(352);
+   s+=`<rect class="r" x="108" y="150" width="184" height="200"/>`;
+   s+=`<rect class="r" x="98" y="122" width="204" height="34" rx="6"/>`;
+   s+=`<path class="r" d="M152,350 L152,250 A48,48 0 0 1 248,250 L248,350 Z"/>`;
+   s+=`<rect class="r" x="122" y="176" width="30" height="38" rx="5"/><rect class="r" x="248" y="176" width="30" height="38" rx="5"/>`;
+   s+=`<path d="M108,232 L152,232 M248,232 L292,232" fill="none" stroke-width="3.5"/>`;
+   return {n:'개선문',s};
+ },
+ colosseum:g=>{
+   let s=skyDeco(g)+groundEl(352);
+   s+=`<ellipse class="r" cx="200" cy="245" rx="155" ry="98"/>`;
+   s+=`<ellipse class="r" cx="200" cy="212" rx="112" ry="48"/>`;
+   [92,138,184,230,276].forEach(x=>{s+=`<path class="r" d="M${x},330 L${x},302 A14,14 0 0 1 ${x+28},302 L${x+28},330 Z"/>`;});
+   [120,168,216,264].forEach(x=>{s+=`<path class="r" d="M${x},280 L${x},260 A11,11 0 0 1 ${x+22},260 L${x+22},280 Z"/>`;});
+   return {n:'콜로세움',s};
+ },
+ opera:g=>{
+   let s='';
+   if(g()<0.8)s+=sunEl(g,55,62,28);
+   s+=`<path class="r" d="M0,325 Q100,312 200,325 Q300,338 400,322 L400,400 L0,400 Z"/>`;
+   s+=`<rect class="r" x="55" y="295" width="290" height="34" rx="8"/>`;
+   s+=`<path class="r" d="M258,295 Q270,180 345,158 Q340,240 322,295 Z"/>`;
+   s+=`<path class="r" d="M150,295 Q170,140 280,118 Q272,220 252,295 Z"/>`;
+   s+=`<path class="r" d="M62,295 Q80,190 185,162 Q180,240 162,295 Z"/>`;
+   s+=`<path d="M78,285 L155,285 M165,285 L245,285 M262,285 L315,285" fill="none" stroke-width="3.5"/>`;
+   return {n:'오페라하우스',s};
+ },
+ bridge:g=>{
+   let s=skyDeco(g);
+   s+=`<path class="r" d="M0,330 Q100,318 200,330 Q300,342 400,328 L400,400 L0,400 Z"/>`;
+   s+=`<rect class="r" x="0" y="268" width="400" height="26"/>`;
+   s+=`<path d="M18,268 Q65,215 108,240 M382,268 Q335,215 292,240" fill="none" stroke-width="4"/>`;
+   s+=`<rect class="r" x="108" y="140" width="58" height="154"/><rect class="r" x="234" y="140" width="58" height="154"/>`;
+   s+=poly([[100,140],[166,140],[137,92]])+poly([[226,140],[292,140],[263,92]]);
+   s+=`<rect class="r" x="152" y="168" width="96" height="20" rx="6"/>`;
+   s+=`<rect class="r" x="124" y="200" width="24" height="28" rx="5"/><rect class="r" x="252" y="200" width="24" height="28" rx="5"/>`;
+   s+=`<path d="M137,92 L137,70 L158,76 L137,82" fill="none" stroke-width="4"/><path d="M263,92 L263,70 L284,76 L263,82" fill="none" stroke-width="4"/>`;
+   return {n:'타워브리지',s};
+ },
+ moai:g=>{
+   let s=skyDeco(g)+groundEl(350);
+   s+=`<rect class="r" x="148" y="292" width="104" height="58" rx="10"/>`;
+   s+=`<path class="r" d="M148,296 Q140,130 168,100 Q200,82 232,100 Q260,130 252,296 Z"/>`;
+   s+=`<path class="r" d="M152,150 L248,150 L244,178 L156,178 Z"/>`;
+   s+=`<rect class="r" x="186" y="178" width="28" height="78" rx="10"/>`;
+   s+=`<circle cx="170" cy="196" r="6" fill="${K}"/><circle cx="230" cy="196" r="6" fill="${K}"/>`;
+   s+=`<path d="M175,272 L225,272 M152,218 L166,218 M234,218 L248,218" fill="none" stroke-width="4"/>`;
+   return {n:'모아이 석상',s};
+ },
+ ferris:g=>{
+   let s=skyDeco(g)+groundEl(358);
+   s+=`<circle class="r" cx="200" cy="175" r="122"/><circle class="r" cx="200" cy="175" r="104"/>`;
+   let sp='';
+   for(let k=0;k<8;k++){const a=k*45*Math.PI/180;
+     sp+=`M200,175 L${N(200+Math.cos(a)*104)},${N(175+Math.sin(a)*104)} `;}
+   s+=`<path d="${sp}" fill="none" stroke-width="4"/>`;
+   s+=`<circle class="r" cx="200" cy="175" r="20"/>`;
+   for(let k=0;k<8;k++){const a=k*45*Math.PI/180;
+     s+=`<circle class="r" cx="${N(200+Math.cos(a)*113)}" cy="${N(175+Math.sin(a)*113+12)}" r="15"/>`;}
+   s+=poly([[200,190],[148,358],[188,358]])+poly([[200,190],[252,358],[212,358]]);
+   return {n:'관람차',s};
+ },
+ fountain:g=>{
+   let s=skyDeco(g)+groundEl(360);
+   s+=`<path d="M158,120 Q130,90 108,88 M200,108 Q200,80 200,60 M242,120 Q270,90 292,88" fill="none" stroke-width="4"/>`;
+   s+=`<circle class="r" cx="104" cy="102" r="8"/><circle class="r" cx="200" cy="48" r="8"/><circle class="r" cx="296" cy="102" r="8"/>`;
+   s+=`<path class="r" d="M160,130 Q200,150 240,130 L232,168 Q200,182 168,168 Z"/>`;
+   s+=`<rect class="r" x="188" y="168" width="24" height="40"/>`;
+   s+=`<path class="r" d="M118,208 Q200,238 282,208 L268,258 Q200,280 132,258 Z"/>`;
+   s+=`<rect class="r" x="182" y="258" width="36" height="40"/>`;
+   s+=`<ellipse class="r" cx="200" cy="330" rx="150" ry="34"/><ellipse class="r" cx="200" cy="325" rx="120" ry="22"/>`;
+   return {n:'분수대',s};
+ },
+ wall:g=>{
+   let s=skyDeco(g);
+   s+=`<path class="r" d="M0,330 Q100,270 200,295 Q300,320 400,280 L400,400 L0,400 Z"/>`;
+   s+=`<rect class="r" x="0" y="262" width="120" height="68"/>`;
+   [8,44,80].forEach(x=>{s+=`<rect class="r" x="${x}" y="248" width="22" height="16"/>`;});
+   s+=`<rect class="r" x="120" y="196" width="70" height="120"/>`;
+   s+=`<rect class="r" x="128" y="178" width="16" height="20"/><rect class="r" x="166" y="178" width="16" height="20"/>`;
+   s+=`<rect class="r" x="138" y="245" width="34" height="42" rx="15"/>`;
+   s+=`<rect class="r" x="190" y="242" width="120" height="70"/>`;
+   [198,236,274].forEach(x=>{s+=`<rect class="r" x="${x}" y="228" width="22" height="16"/>`;});
+   s+=`<rect class="r" x="310" y="180" width="70" height="110"/>`;
+   s+=`<rect class="r" x="318" y="162" width="16" height="20"/><rect class="r" x="356" y="162" width="16" height="20"/>`;
+   s+=`<rect class="r" x="328" y="228" width="34" height="40" rx="15"/>`;
+   return {n:'만리장성',s};
+ },
+ taj:g=>{
+   let s=skyDeco(g)+groundEl(352);
+   s+=`<rect class="r" x="70" y="300" width="260" height="50" rx="6"/>`;
+   s+=`<rect class="r" x="80" y="162" width="26" height="138" rx="8"/><rect class="r" x="294" y="162" width="26" height="138" rx="8"/>`;
+   s+=`<circle class="r" cx="93" cy="150" r="14"/><circle class="r" cx="307" cy="150" r="14"/>`;
+   s+=`<rect class="r" x="130" y="215" width="140" height="88"/>`;
+   s+=`<path class="r" d="M145,215 Q140,150 200,128 Q260,150 255,215 Z"/>`;
+   s+=`<path d="M200,128 L200,102 M192,110 L208,110" fill="none" stroke-width="4"/><circle class="r" cx="200" cy="95" r="7"/>`;
+   s+=`<path class="r" d="M178,303 L178,258 A22,22 0 0 1 222,258 L222,303 Z"/>`;
+   s+=`<circle class="r" cx="150" cy="252" r="12"/><circle class="r" cx="250" cy="252" r="12"/>`;
+   return {n:'타지마할',s};
+ },
+ sphinx:g=>{
+   let s='';
+   s+=sunEl(g,60,62,29);
+   s+=`<path class="r" d="M0,332 Q120,318 240,332 Q330,342 400,330 L400,400 L0,400 Z"/>`;
+   s+=poly([[225,325],[312,200],[396,325]]);
+   s+=`<path class="r" d="M118,332 L118,245 Q118,215 155,212 L285,212 Q325,215 332,255 L340,332 Z"/>`;
+   s+=`<rect class="r" x="255" y="280" width="80" height="52" rx="16"/>`;
+   s+=poly([[78,210],[95,102],[172,102],[188,210],[152,232],[112,232]]);
+   s+=`<path d="M95,130 L172,130 M88,165 L180,165" fill="none" stroke-width="3.5"/>`;
+   s+=`<circle cx="117" cy="150" r="6" fill="${K}"/><circle cx="150" cy="150" r="6" fill="${K}"/>`+smile(133,182,9);
+   return {n:'스핑크스',s};
+ },
+ lotte:g=>{
+   let s=skyDeco(g)+groundEl(355);
+   s+=`<path class="r" d="M168,352 Q162,200 178,80 Q188,55 200,55 Q212,55 222,80 Q238,200 232,352 Z"/>`;
+   s+=`<path d="M180,120 L220,120 M176,180 L224,180 M173,240 L227,240 M171,300 L229,300" fill="none" stroke-width="3.5"/>`;
+   s+=`<path d="M186,90 L186,330 M214,90 L214,330" fill="none" stroke-width="3"/>`;
+   s+=`<path d="M200,55 L200,28" fill="none" stroke-width="4"/>`;
+   return {n:'롯데타워',s};
+ },
+ carousel:g=>{
+   let s=skyDeco(g);
+   s+=`<path class="r" d="M70,158 Q200,58 330,158 Z"/>`;
+   s+=`<path d="M70,158 Q90,178 110,158 Q130,178 150,158 Q170,178 190,158 Q210,178 230,158 Q250,178 270,158 Q290,178 310,158 Q320,168 330,158" fill="none" stroke-width="4"/>`;
+   s+=`<path d="M200,58 L200,30" fill="none" stroke-width="4"/>`+star(200,25,12,5);
+   s+=`<path d="M130,170 L130,300 M270,170 L270,300 M200,170 L200,310" fill="none" stroke-width="5"/>`;
+   s+=`<ellipse class="r" cx="130" cy="262" rx="30" ry="18"/><circle class="r" cx="158" cy="252" r="11"/>`;
+   s+=`<path d="M120,278 L118,296 M142,278 L144,296" fill="none" stroke-width="3.5"/>`;
+   s+=`<ellipse class="r" cx="272" cy="242" rx="30" ry="18"/><circle class="r" cx="300" cy="232" r="11"/>`;
+   s+=`<path d="M262,258 L260,276 M284,258 L286,276" fill="none" stroke-width="3.5"/>`;
+   s+=`<ellipse class="r" cx="200" cy="330" rx="155" ry="28"/>`;
+   return {n:'회전목마',s};
+ },
+ gate:g=>{
+   let s=skyDeco(g)+groundEl(352);
+   s+=`<rect class="r" x="95" y="245" width="210" height="105"/>`;
+   s+=`<path class="r" d="M162,350 L162,300 A38,32 0 0 1 238,300 L238,350 Z"/>`;
+   s+=`<rect class="r" x="128" y="180" width="144" height="45"/>`;
+   s+=`<path d="M148,180 L148,225 M178,180 L178,225 M208,180 L208,225 M238,180 L238,225" fill="none" stroke-width="3"/>`;
+   s+=`<path class="r" d="M78,244 Q90,238 110,235 Q200,182 290,235 Q310,238 322,244 Q300,254 200,254 Q100,254 78,244 Z"/>`;
+   s+=`<path class="r" d="M105,178 Q115,172 132,169 Q200,120 268,169 Q285,172 295,178 Q275,190 200,190 Q125,190 105,178 Z"/>`;
+   return {n:'숭례문',s};
+ },
+};
+
+/* ================= 맛있는 간식 ================= */
+function foodFace(g,x,y,sc=1){
+  if(g()>0.65)return '';
+  return `<circle cx="${N(x-20*sc)}" cy="${y}" r="${N(6*sc)}" fill="${K}"/><circle cx="${N(x+20*sc)}" cy="${y}" r="${N(6*sc)}" fill="${K}"/>`+smile(x,y+14*sc,10*sc);
+}
+const FOOD={
+ icecream:g=>{
+   let s=deco(g);
+   const n=RI(g,1,3), rs=[62,52,44];
+   let y=232;
+   const tops=[];
+   for(let i=0;i<n;i++){tops.push([y-rs[i]+8,rs[i]]);y=y-rs[i]*1.35;}
+   for(let i=n-1;i>=0;i--)s+=`<circle class="r" cx="200" cy="${N(tops[i][0])}" r="${N(tops[i][1])}"/>`;
+   s+=`<path class="r" d="M142,236 L258,236 L200,382 Z"/>`;
+   s+=`<path d="M158,258 L216,332 M186,247 L238,310 M242,258 L184,332 M214,247 L162,310" fill="none" stroke-width="3.5"/>`;
+   if(g()<0.6)s+=`<circle class="r" cx="200" cy="${N(tops[n-1][0]-tops[n-1][1]-8)}" r="13"/>`;
+   s+=foodFace(g,200,222);
+   return {n:'아이스크림',s};
+ },
+ cupcake:g=>{
+   let s=deco(g);
+   s+=cloudEl(200,205,2.2);
+   s+=`<circle class="r" cx="200" cy="128" r="15"/>`;
+   s+=`<path class="r" d="M118,242 L282,242 L262,345 L138,345 Z"/>`;
+   s+=`<path d="M150,248 L142,340 M200,248 L200,340 M250,248 L258,340" fill="none" stroke-width="4"/>`;
+   s+=`<path d="M150,190 L162,178 M235,175 L247,187 M195,205 L207,217" fill="none" stroke-width="5" stroke="#9e9e9e"/>`;
+   s+=foodFace(g,200,290);
+   return {n:'컵케이크',s};
+ },
+ donut:g=>{
+   let s=deco(g);
+   s+=`<circle class="r" cx="200" cy="215" r="${N(R(g,100,112))}"/>`;
+   s+=`<circle class="r" cx="200" cy="215" r="${N(R(g,72,80))}"/>`;
+   s+=`<circle class="r" cx="200" cy="215" r="32"/>`;
+   const n=RI(g,5,8);
+   for(let i=0;i<n;i++){const a=i*2*Math.PI/n+0.4;const rr=55;
+     const x=200+Math.cos(a)*rr,y=215+Math.sin(a)*rr;
+     s+=`<path d="M${N(x-7)},${N(y-4)} L${N(x+7)},${N(y+4)}" fill="none" stroke-width="5"/>`;}
+   return {n:'도넛',s};
+ },
+ cake:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="200" cy="330" rx="145" ry="20"/>`;
+   s+=`<rect class="r" x="88" y="252" width="224" height="78" rx="8"/>`;
+   s+=`<rect class="r" x="122" y="185" width="156" height="67" rx="8"/>`;
+   s+=`<path d="M122,205 Q140,225 158,205 Q178,225 200,205 Q222,225 242,205 Q262,225 278,205" fill="none" stroke-width="4"/>`;
+   const n=RI(g,2,4), gap=120/(n+1);
+   for(let i=0;i<n;i++){const x=N(140+gap*(i+1));
+     s+=`<rect class="r" x="${x-6}" y="140" width="12" height="45" rx="4"/><ellipse class="r" cx="${x}" cy="126" rx="9" ry="14"/>`;}
+   s+=foodFace(g,200,290);
+   return {n:'케이크',s};
+ },
+ apple:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M200,155 C152,118 108,160 112,230 C116,300 165,328 200,322 C235,328 284,300 288,230 C292,160 248,118 200,155 Z"/>`;
+   s+=`<path d="M200,150 Q195,120 205,100" fill="none" stroke-width="6"/>`;
+   s+=`<ellipse class="r" cx="238" cy="112" rx="34" ry="17" transform="rotate(-28 238 112)"/>`;
+   s+=foodFace(g,200,230);
+   return {n:'사과',s};
+ },
+ strawberry:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M200,125 C268,125 298,172 293,215 C286,280 230,330 200,342 C170,330 114,280 107,215 C102,172 132,125 200,125 Z"/>`;
+   s+=`<path class="r" d="M200,128 L162,92 L188,120 L178,80 L200,116 L222,80 L212,120 L238,92 Z"/>`;
+   let dots='';
+   [[160,190],[240,190],[200,215],[165,245],[235,245],[200,280]].forEach(p=>{dots+=`<path d="M${p[0]-4},${p[1]} L${p[0]+4},${p[1]}" fill="none" stroke-width="5"/>`;});
+   s+=dots+foodFace(g,200,215);
+   return {n:'딸기',s};
+ },
+ watermelon:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M58,225 A142,142 0 0 1 342,225 L315,225 A115,115 0 0 0 85,225 Z"/>`;
+   s+=`<path class="r" d="M85,225 A115,115 0 0 1 315,225 Z"/>`;
+   [[150,175],[250,175],[200,150],[130,205],[270,205],[200,195]].forEach((p,i)=>{
+     s+=`<ellipse cx="${p[0]}" cy="${p[1]}" rx="5" ry="8" fill="${K}" transform="rotate(${i*30} ${p[0]} ${p[1]})"/>`;});
+   s+=foodFace(g,200,238,0.9);
+   return {n:'수박',s};
+ },
+ lollipop:g=>{
+   let s=deco(g);
+   s+=`<rect class="r" x="193" y="235" width="14" height="140" rx="7"/>`;
+   const r=R(g,88,98);
+   s+=`<circle class="r" cx="200" cy="148" r="${N(r)}"/>`;
+   s+=`<circle cx="200" cy="148" r="${N(r*0.66)}" fill="none" ${G}/><circle cx="200" cy="148" r="${N(r*0.33)}" fill="none" ${G}/>`;
+   if(g()<0.5)s+=bow(g,200,242);
+   s+=foodFace(g,200,140);
+   return {n:'롤리팝',s};
+ },
+ banana:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M95,140 Q80,240 155,295 Q245,345 320,290 Q345,268 330,252 Q315,240 300,255 Q245,290 185,255 Q130,222 128,150 Q128,128 112,128 Q96,128 95,140 Z"/>`;
+   s+=`<path d="M140,190 Q160,255 215,283 M120,160 Q120,230 175,272" fill="none" stroke-width="3.5"/>`;
+   return {n:'바나나',s};
+ },
+ grapes:g=>{
+   let s=deco(g);
+   s+=`<path d="M200,110 Q198,78 212,58" fill="none" stroke-width="5"/>`;
+   s+=`<ellipse class="r" cx="248" cy="86" rx="38" ry="16" transform="rotate(-22 248 86)"/>`;
+   [[200,132],[168,172],[232,172],[136,214],[200,214],[264,214],[168,256],[232,256],[200,298]].forEach(p=>{
+     s+=`<circle class="r" cx="${p[0]}" cy="${p[1]}" r="30"/>`;});
+   s+=foodFace(g,200,214,0.9);
+   return {n:'포도',s};
+ },
+ orange:g=>{
+   let s=deco(g);
+   s+=`<path d="M200,112 Q202,90 218,78" fill="none" stroke-width="5"/>`;
+   s+=`<ellipse class="r" cx="250" cy="76" rx="34" ry="15" transform="rotate(-20 250 76)"/>`;
+   s+=`<circle class="r" cx="200" cy="228" r="108"/>`;
+   s+=`<circle class="r" cx="200" cy="228" r="82"/>`;
+   let seg='';
+   for(let k=0;k<8;k++){const a=k*45*Math.PI/180;
+     seg+=`M200,228 L${N(200+Math.cos(a)*82)},${N(228+Math.sin(a)*82)} `;}
+   s+=`<path d="${seg}" fill="none" stroke-width="3.5"/>`;
+   return {n:'오렌지',s};
+ },
+ lemon:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M85,225 Q80,205 100,200 Q118,140 200,138 Q282,140 300,200 Q320,205 315,225 Q320,247 300,250 Q282,310 200,312 Q118,310 100,250 Q80,247 85,225 Z"/>`;
+   s+=`<ellipse class="r" cx="150" cy="116" rx="36" ry="15" transform="rotate(-18 150 116)"/>`;
+   s+=foodFace(g,200,225);
+   return {n:'레몬',s};
+ },
+ cherry:g=>{
+   let s=deco(g);
+   s+=`<path d="M150,235 Q160,140 205,92 M255,240 Q235,150 205,92" fill="none" stroke-width="5"/>`;
+   s+=`<ellipse class="r" cx="224" cy="80" rx="36" ry="16" transform="rotate(-15 224 80)"/>`;
+   s+=`<circle class="r" cx="145" cy="278" r="55"/><circle class="r" cx="258" cy="285" r="52"/>`;
+   s+=foodFace(g,145,272,0.7)+foodFace(g,258,280,0.7);
+   return {n:'체리',s};
+ },
+ pineapple:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M200,125 L160,58 L186,108 L200,45 L214,108 L240,58 Z"/>`;
+   s+=`<path class="r" d="M158,120 L118,92 L152,140 Z"/><path class="r" d="M242,120 L282,92 L248,140 Z"/>`;
+   s+=`<ellipse class="r" cx="200" cy="240" rx="95" ry="112"/>`;
+   for(let y=165;y<=315;y+=38){for(let x=125;x<=275;x+=38){
+     if(((x-200)/95)**2+((y-240)/112)**2<0.62)
+       s+=`<path d="M${x-9},${y-9} L${x+9},${y+9} M${x+9},${y-9} L${x-9},${y+9}" fill="none" stroke-width="3"/>`;}}
+   return {n:'파인애플',s};
+ },
+ peach:g=>{
+   let s=deco(g);
+   s+=`<path d="M200,130 Q192,100 168,88" fill="none" stroke-width="5"/>`;
+   s+=`<ellipse class="r" cx="245" cy="93" rx="38" ry="16" transform="rotate(-20 245 93)"/>`;
+   s+=`<path class="r" d="M200,132 Q115,120 105,215 Q102,295 175,320 Q200,328 225,320 Q298,295 295,215 Q285,120 200,132 Z"/>`;
+   s+=`<path d="M200,135 Q185,210 200,318" fill="none" stroke-width="4"/>`;
+   s+=foodFace(g,245,225,0.9);
+   return {n:'복숭아',s};
+ },
+ pizza:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M80,125 A150,150 0 0 1 320,125 L302,152 A125,125 0 0 0 98,152 Z"/>`;
+   s+=`<path class="r" d="M98,150 A125,125 0 0 1 302,150 L200,345 Z"/>`;
+   [[160,180],[242,182],[200,240],[178,292]].forEach(p=>{
+     s+=`<circle class="r" cx="${p[0]}" cy="${p[1]}" r="16"/>`;});
+   return {n:'피자',s};
+ },
+ burger:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M105,175 Q105,95 200,95 Q295,95 295,175 Z"/>`;
+   s+=`<path d="M150,130 L158,140 M195,118 L203,128 M240,130 L248,140" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M100,175 L300,175 Q312,192 296,200 Q285,212 262,204 Q250,216 228,206 Q214,218 194,206 Q178,216 158,206 Q140,214 126,202 Q98,196 100,175 Z"/>`;
+   s+=`<rect class="r" x="108" y="214" width="184" height="34" rx="17"/>`;
+   s+=`<rect class="r" x="118" y="252" width="164" height="24" rx="12"/>`;
+   s+=`<path class="r" d="M105,280 Q105,320 200,320 Q295,320 295,280 Z"/>`;
+   return {n:'햄버거',s};
+ },
+ hotdog:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M85,235 Q85,155 200,152 Q315,155 315,235 Z"/>`;
+   s+=`<rect class="r" x="58" y="212" width="284" height="54" rx="27"/>`;
+   s+=`<path d="M85,245 L115,228 L145,245 L175,228 L205,245 L235,228 L265,245 L295,230" fill="none" stroke-width="5"/>`;
+   s+=`<path class="r" d="M80,255 Q75,305 145,306 L255,306 Q325,305 320,255 Q310,290 255,290 L145,290 Q90,290 80,255 Z"/>`;
+   return {n:'핫도그',s};
+ },
+ fries:g=>{
+   let s=deco(g);
+   [130,160,190,220,250,272].forEach((x,i)=>{s+=`<rect class="r" x="${x-12}" y="${102+(i%2)*24}" width="24" height="130" rx="6"/>`;});
+   s+=`<path class="r" d="M100,192 L300,192 L278,348 L122,348 Z"/>`;
+   s+=`<path d="M145,192 L158,348 M200,192 L200,348 M255,192 L242,348" fill="none" stroke-width="4"/>`;
+   s+=foodFace(g,200,272,0.9);
+   return {n:'감자튀김',s};
+ },
+ popcorn:g=>{
+   let s=deco(g);
+   [[135,150],[175,120],[215,116],[255,145],[195,152],[155,172],[235,170]].forEach(p=>{
+     s+=`<circle class="r" cx="${p[0]}" cy="${p[1]}" r="26"/>`;});
+   s+=`<path class="r" d="M105,185 L295,185 L272,350 L128,350 Z"/>`;
+   s+=`<path d="M140,185 L152,350 M200,185 L200,350 M260,185 L248,350" fill="none" stroke-width="4"/>`;
+   s+=foodFace(g,200,262);
+   return {n:'팝콘',s};
+ },
+ cookie:g=>{
+   let s=deco(g);
+   s+=`<circle class="r" cx="200" cy="220" r="112"/>`;
+   [[160,172],[245,178],[200,232],[150,255],[255,258],[203,300]].forEach(p=>{
+     s+=`<circle class="r" cx="${p[0]}" cy="${p[1]}" r="14"/>`;});
+   return {n:'쿠키',s};
+ },
+ cotton:g=>{
+   let s=deco(g);
+   s+=`<rect class="r" x="192" y="252" width="16" height="125" rx="8"/>`;
+   s+=cloudEl(200,170,2.6);
+   s+=`<circle class="r" cx="140" cy="115" r="26"/><circle class="r" cx="258" cy="118" r="24"/>`;
+   s+=foodFace(g,200,168);
+   return {n:'솜사탕',s};
+ },
+ juice:g=>{
+   let s=deco(g);
+   s+=`<path d="M252,62 L230,148 M252,62 L280,52" fill="none" stroke-width="7"/>`;
+   s+=`<circle class="r" cx="292" cy="128" r="26"/><path d="M292,102 L292,154 M266,128 L318,128" fill="none" stroke-width="3"/>`;
+   s+=`<path class="r" d="M130,130 L270,130 L252,345 L148,345 Z"/>`;
+   s+=`<path class="r" d="M138,192 L262,192 L252,345 L148,345 Z"/>`;
+   s+=`<circle class="r" cx="180" cy="232" r="10"/><circle class="r" cx="220" cy="268" r="8"/>`;
+   s+=foodFace(g,200,262,0.9);
+   return {n:'주스',s};
+ },
+ pudding:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="200" cy="330" rx="140" ry="26"/>`;
+   s+=`<path class="r" d="M118,330 Q112,215 145,175 Q200,150 255,175 Q288,215 282,330 Z"/>`;
+   s+=`<path class="r" d="M140,180 Q135,220 158,218 Q160,245 185,235 Q205,255 225,235 Q248,245 250,215 Q268,215 262,182 Q225,158 175,160 Q150,166 140,180 Z"/>`;
+   s+=`<circle class="r" cx="200" cy="142" r="16"/>`;
+   s+=foodFace(g,200,282);
+   return {n:'푸딩',s};
+ },
+ bungeoppang:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M85,200 Q95,130 175,122 Q290,115 320,165 L368,130 Q372,200 368,268 L320,235 Q290,285 175,278 Q95,270 85,200 Z"/>`;
+   s+=`<path d="M155,152 L170,168 M190,145 L205,161 M225,148 L240,164 M155,248 L170,232 M190,255 L205,239 M225,252 L240,236" fill="none" stroke-width="3.5"/>`;
+   s+=`<path d="M132,202 Q158,192 182,202" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="128" cy="172" r="7" fill="${K}"/>`;
+   return {n:'붕어빵',s};
+ },
+ macaron:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M95,190 Q95,115 200,115 Q305,115 305,190 Q305,205 290,205 L110,205 Q95,205 95,190 Z"/>`;
+   s+=`<rect class="r" x="108" y="205" width="184" height="36" rx="17"/>`;
+   s+=`<path d="M112,223 Q126,210 140,223 Q154,236 168,223 Q182,210 196,223 Q210,236 224,223 Q238,210 252,223 Q266,236 280,223" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M95,255 Q95,241 110,241 L290,241 Q305,241 305,255 Q305,325 200,325 Q95,325 95,255 Z"/>`;
+   s+=foodFace(g,200,165);
+   return {n:'마카롱',s};
+ },
+ pancake:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="200" cy="330" rx="150" ry="26"/>`;
+   s+=`<ellipse class="r" cx="200" cy="295" rx="115" ry="30"/><ellipse class="r" cx="200" cy="262" rx="118" ry="30"/><ellipse class="r" cx="200" cy="228" rx="112" ry="30"/>`;
+   s+=`<path class="r" d="M92,225 Q88,208 105,200 Q120,180 200,178 Q280,180 295,200 Q312,208 308,225 Q300,245 275,240 Q268,252 245,246 Q225,255 205,246 Q180,254 162,244 Q135,250 125,238 Q100,242 92,225 Z"/>`;
+   s+=`<rect class="r" x="172" y="163" width="56" height="26" rx="5"/>`;
+   s+=foodFace(g,200,300,0.9);
+   return {n:'핫케이크',s};
+ },
+ onigiri:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M200,95 Q225,95 240,125 L305,240 Q320,268 295,285 Q250,305 200,305 Q150,305 105,285 Q80,268 95,240 L160,125 Q175,95 200,95 Z"/>`;
+   s+=`<rect class="r" x="160" y="228" width="80" height="77" rx="8"/>`;
+   s+=`<path d="M135,175 L145,183 M255,170 L265,178 M182,142 L190,150 M232,205 L240,213 M152,220 L160,228" fill="none" stroke-width="3"/>`;
+   s+=foodFace(g,200,185,0.9);
+   return {n:'삼각김밥',s};
+ },
+ candy:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M118,178 L62,142 Q50,178 62,216 Z"/><path class="r" d="M282,178 L338,142 Q350,178 338,216 Z"/>`;
+   s+=`<path d="M118,162 L100,152 M118,194 L100,204 M282,162 L300,152 M282,194 L300,204" fill="none" stroke-width="3.5"/>`;
+   s+=`<circle class="r" cx="200" cy="178" r="88"/>`;
+   s+=`<path d="M152,108 Q132,178 152,248 M200,92 Q186,178 200,264 M248,108 Q266,178 248,248" fill="none" stroke-width="4"/>`;
+   return {n:'사탕',s};
+ },
+ choco:g=>{
+   let s=deco(g);
+   s+=`<rect class="r" x="95" y="110" width="210" height="185" rx="10"/>`;
+   s+=`<path d="M165,110 L165,295 M235,110 L235,295 M95,172 L305,172 M95,234 L305,234" fill="none" stroke-width="4"/>`;
+   s+=foodFace(g,200,203,0.8);
+   s+=sparkle(70,80,0.9)+sparkle(330,320,0.9);
+   return {n:'초콜릿',s};
+ },
+};
+
+/* ================= 자연 ================= */
+const NAT={
+ flower:g=>{
+   let s='';
+   if(g()<0.7)s+=sunEl(g,R(g,45,70),R(g,52,70),R(g,26,32));
+   if(g()<0.5)s+=cloudEl(R(g,300,340),R(g,70,100),R(g,0.7,1));
+   s+=groundEl(338);
+   s+=`<rect class="r" x="193" y="212" width="14" height="128" rx="7"/>`;
+   s+=`<ellipse class="r" cx="158" cy="295" rx="36" ry="16" transform="rotate(-28 158 295)"/><ellipse class="r" cx="242" cy="295" rx="36" ry="16" transform="rotate(28 242 295)"/>`;
+   const n=RI(g,5,8), dist=54, prx=R(g,25,30), pry=R(g,44,50);
+   for(let i=0;i<n;i++){const a=i*360/n;const rad=(a-90)*Math.PI/180;
+     const x=200+Math.cos(rad)*dist, y=160+Math.sin(rad)*dist;
+     s+=`<ellipse class="r" cx="${N(x)}" cy="${N(y)}" rx="${N(prx)}" ry="${N(pry)}" transform="rotate(${N(a)} ${N(x)} ${N(y)})"/>`;}
+   s+=`<circle class="r" cx="200" cy="160" r="${N(R(g,30,36))}"/>`;
+   s+=foodFace(g,200,155,0.8);
+   return {n:'꽃',s};
+ },
+ tulip:g=>{
+   let s='';
+   if(g()<0.7)s+=sunEl(g,R(g,330,355),R(g,52,70),R(g,26,32));
+   s+=groundEl(338);
+   s+=`<rect class="r" x="193" y="235" width="14" height="105" rx="7"/>`;
+   s+=`<ellipse class="r" cx="155" cy="305" rx="38" ry="15" transform="rotate(-30 155 305)"/><ellipse class="r" cx="245" cy="305" rx="38" ry="15" transform="rotate(30 245 305)"/>`;
+   s+=`<path class="r" d="M128,215 L128,132 Q164,168 200,120 Q236,168 272,132 L272,215 Q272,258 200,258 Q128,258 128,215 Z"/>`;
+   s+=foodFace(g,200,205,0.9);
+   return {n:'튤립',s};
+ },
+ tree:g=>{
+   let s='';
+   if(g()<0.7)s+=sunEl(g,R(g,42,66),R(g,52,70),R(g,25,31));
+   if(g()<0.5)s+=cloudEl(R(g,300,345),R(g,70,100),R(g,0.7,1));
+   s+=groundEl(340);
+   s+=`<path class="r" d="M183,345 L183,240 L217,240 L217,345 Z"/>`;
+   s+=`<circle class="r" cx="145" cy="195" r="${N(R(g,50,58))}"/><circle class="r" cx="255" cy="195" r="${N(R(g,50,58))}"/><circle class="r" cx="200" cy="138" r="${N(R(g,55,64))}"/>`;
+   const n=RI(g,0,4), pos=[[150,180],[250,185],[200,130],[200,205]];
+   for(let i=0;i<n;i++)s+=`<circle class="r" cx="${pos[i][0]}" cy="${pos[i][1]}" r="11"/>`;
+   return {n:'나무',s};
+ },
+ mushroom:g=>{
+   let s=deco(g)+groundEl(345);
+   s+=`<path class="r" d="M162,222 L155,320 Q200,338 245,320 L238,222 Z"/>`;
+   s+=`<path class="r" d="M80,222 A120,${N(R(g,88,100))} 0 0 1 320,222 Z"/>`;
+   const n=RI(g,3,4), pos=[[140,185],[205,150],[268,185],[200,205]];
+   for(let i=0;i<n;i++)s+=`<circle class="r" cx="${pos[i][0]}" cy="${pos[i][1]}" r="${N(R(g,13,19))}"/>`;
+   s+=`<path d="M120,345 L112,320 M132,348 L138,325 M280,348 L272,325 M292,345 L298,322" fill="none" stroke-width="4"/>`;
+   s+=foodFace(g,200,268,0.9);
+   return {n:'버섯',s};
+ },
+ rainbow:g=>{
+   let s='';
+   s+=sunEl(g,R(g,325,352),R(g,50,68),R(g,26,32));
+   const n=RI(g,4,5), out=150, inn=30, w=(out-inn)/n;
+   for(let i=0;i<n;i++){const r1=out-i*w, r2=r1-w;
+     s+=`<path class="r" d="M${N(200-r1)},265 A${N(r1)},${N(r1)} 0 0 1 ${N(200+r1)},265 L${N(200+r2)},265 A${N(r2)},${N(r2)} 0 0 0 ${N(200-r2)},265 Z"/>`;}
+   s+=cloudEl(72,262,1.15)+cloudEl(328,262,1.15);
+   if(g()<0.6)s+=birdsEl(R(g,80,130),R(g,90,120));
+   return {n:'무지개',s};
+ },
+ suncloud:g=>{
+   let s='';
+   const r=R(g,72,85);
+   for(let k=0;k<10;k++){const a=k*36*Math.PI/180;
+     s+=poly([[200+Math.cos(a-0.13)*(r+8),175+Math.sin(a-0.13)*(r+8)],[200+Math.cos(a)*(r+45),175+Math.sin(a)*(r+45)],[200+Math.cos(a+0.13)*(r+8),175+Math.sin(a+0.13)*(r+8)]]);}
+   s+=`<circle class="r" cx="200" cy="175" r="${N(r)}"/>`;
+   s+=eyes(175,225,165,8)+smile(200,192,14)+cheeks(g,152,248,182);
+   s+=cloudEl(R(g,80,110),R(g,305,330),R(g,1.1,1.4))+cloudEl(R(g,295,325),R(g,290,320),R(g,0.9,1.2));
+   if(g()<0.5)s+=birdsEl(R(g,70,120),R(g,70,100));
+   return {n:'해님',s};
+ },
+ mountain:g=>{
+   let s='';
+   if(g()<0.8)s+=sunEl(g,R(g,325,352),R(g,50,66),R(g,25,31));
+   if(g()<0.6)s+=cloudEl(R(g,70,120),R(g,80,110),R(g,0.8,1.1));
+   s+=`<path class="r" d="M20,335 L160,118 L300,335 Z"/>`;
+   s+=`<path class="r" d="M160,118 L192,168 L176,160 L160,175 L144,160 L128,168 Z" fill="#fff"/>`;
+   s+=`<path class="r" d="M195,335 L300,178 L395,335 Z"/>`;
+   s+=`<path class="r" d="M0,340 Q200,320 400,340 L400,400 L0,400 Z"/>`;
+   s+=poly([[70,338],[95,290],[120,338]])+`<rect class="r" x="90" y="338" width="10" height="14"/>`;
+   s+=poly([[330,338],[352,296],[374,338]])+`<rect class="r" x="347" y="338" width="10" height="14"/>`;
+   return {n:'산',s};
+ },
+ clover:g=>{
+   let s=deco(g)+groundEl(345);
+   const n=g()<0.25?4:3;
+   for(let i=0;i<n;i++){const a=i*360/n-90;
+     const rad=a*Math.PI/180, x=200+Math.cos(rad)*52, y=195+Math.sin(rad)*52;
+     s+=`<g transform="translate(${N(x)} ${N(y)}) rotate(${N(a+90)}) scale(2.1)">
+     <path class="r" d="M0,14 C-20,-2 -14,-20 0,-11 C14,-20 20,-2 0,14 Z"/></g>`;}
+   s+=`<path d="M200,235 Q190,300 205,345" fill="none" stroke-width="7"/>`;
+   return {n:'클로버',s};
+ },
+ sunflower:g=>{
+   let s='';
+   if(g()<0.6)s+=cloudEl(330,80,0.9);
+   s+=groundEl(340);
+   s+=`<rect class="r" x="192" y="230" width="16" height="115" rx="8"/>`;
+   s+=`<ellipse class="r" cx="152" cy="300" rx="40" ry="17" transform="rotate(-25 152 300)"/><ellipse class="r" cx="248" cy="300" rx="40" ry="17" transform="rotate(25 248 300)"/>`;
+   for(let k=0;k<14;k++){const a=k*(360/14);const rad=(a-90)*Math.PI/180;
+     const x=200+Math.cos(rad)*78, y=150+Math.sin(rad)*78;
+     s+=`<ellipse class="r" cx="${N(x)}" cy="${N(y)}" rx="17" ry="40" transform="rotate(${N(a)} ${N(x)} ${N(y)})"/>`;}
+   s+=`<circle class="r" cx="200" cy="150" r="52"/>`;
+   s+=`<path d="M180,135 L220,165 M220,135 L180,165 M200,125 L200,175 M175,150 L225,150" fill="none" stroke-width="3"/>`;
+   return {n:'해바라기',s};
+ },
+ palm:g=>{
+   let s='';
+   s+=sunEl(g,60,62,29);
+   s+=`<path class="r" d="M0,330 Q100,318 200,330 Q300,342 400,328 L400,400 L0,400 Z"/>`;
+   s+=`<ellipse class="r" cx="200" cy="348" rx="155" ry="40"/>`;
+   s+=`<path class="r" d="M188,340 Q180,250 208,165 L230,172 Q208,252 214,340 Z"/>`;
+   s+=`<path d="M196,300 L214,304 M192,260 L212,264 M198,220 L216,225" fill="none" stroke-width="3.5"/>`;
+   for(let k=0;k<5;k++){const a=k*38-76;const rad=a*Math.PI/180;
+     const x=222+Math.sin(rad)*46, y=148-Math.cos(rad)*18;
+     s+=`<ellipse class="r" cx="${N(x)}" cy="${N(y)}" rx="42" ry="14" transform="rotate(${N(a*0.8)} ${N(x)} ${N(y)})"/>`;}
+   s+=`<circle class="r" cx="205" cy="176" r="13"/><circle class="r" cx="232" cy="180" r="12"/>`;
+   return {n:'야자수',s};
+ },
+ cactus:g=>{
+   let s='';
+   s+=sunEl(g,335,60,30);
+   s+=`<path class="r" d="M0,338 Q120,325 240,338 Q330,346 400,335 L400,400 L0,400 Z"/>`;
+   s+=`<path class="r" d="M148,345 L252,345 L242,292 L158,292 Z"/><rect class="r" x="145" y="272" width="110" height="22" rx="6"/>`;
+   s+=`<rect class="r" x="108" y="160" width="34" height="70" rx="17"/><rect class="r" x="110" y="212" width="66" height="30" rx="15"/>`;
+   s+=`<rect class="r" x="258" y="140" width="34" height="60" rx="17"/><rect class="r" x="226" y="182" width="66" height="30" rx="15"/>`;
+   s+=`<rect class="r" x="172" y="115" width="56" height="160" rx="28"/>`;
+   s+=`<path d="M185,145 L175,137 M215,145 L225,137 M185,195 L175,187 M215,195 L225,187 M185,245 L175,237 M215,245 L225,237" fill="none" stroke-width="3.5"/>`;
+   s+=`<circle class="r" cx="200" cy="105" r="17"/>`;
+   s+=foodFace(g,200,185,0.9);
+   return {n:'선인장',s};
+ },
+ maple:g=>{
+   let s=deco(g);
+   s+=`<path d="M200,310 L200,362" fill="none" stroke-width="6"/>`;
+   s+=poly([[200,62],[224,118],[280,92],[262,152],[322,166],[272,204],[300,262],[238,246],[200,310],[162,246],[100,262],[128,204],[78,166],[138,152],[120,92],[176,118]]);
+   s+=`<path d="M200,95 L200,290 M200,180 L145,150 M200,180 L255,150 M200,240 L155,225 M200,240 L245,225" fill="none" stroke-width="3.5"/>`;
+   return {n:'단풍잎',s};
+ },
+ moon:g=>{
+   let s='';
+   s+=star(110,90,22,9)+star(320,140,17,7)+star(90,300,15,6)+sparkle(330,300);
+   s+=`<path class="r" d="M258,48 A152,152 0 1 0 258,352 A118,118 0 1 1 258,48 Z"/>`;
+   s+=`<circle cx="140" cy="168" r="7" fill="${K}"/><circle cx="172" cy="188" r="7" fill="${K}"/>`+smile(150,210,9);
+   return {n:'달님',s};
+ },
+ bigstar:g=>{
+   let s='';
+   s+=star(85,90,20,8)+star(320,110,16,7)+star(90,320,14,6)+sparkle(330,300);
+   s+=star(200,210,135,58);
+   s+=eyes(175,225,195,8)+smile(200,228,13)+cheeks(g,150,250,212);
+   return {n:'별님',s};
+ },
+ rain:g=>{
+   let s='';
+   s+=cloudEl(200,140,2.4);
+   [[120,240],[170,270],[220,245],[270,272],[145,315],[245,320],[195,350]].forEach(p=>{
+     s+=`<path class="r" d="M${p[0]},${p[1]} Q${p[0]+13},${p[1]+20} ${p[0]},${p[1]+32} Q${p[0]-13},${p[1]+20} ${p[0]},${p[1]} Z"/>`;});
+   s+=eyes(160,240,135,8)+smile(200,155,12);
+   return {n:'비구름',s};
+ },
+ snowman:g=>{
+   let s='';
+   s+=sparkle(70,90)+sparkle(330,70,0.9)+sparkle(350,240,0.8)+sparkle(55,220,0.8);
+   s+=`<path class="r" d="M0,345 Q120,330 240,345 Q330,352 400,342 L400,400 L0,400 Z"/>`;
+   s+=`<circle class="r" cx="200" cy="278" r="88"/>`;
+   s+=`<path d="M118,225 L70,190 M282,225 L330,190 M92,205 L75,215 M92,205 L82,190" fill="none" stroke-width="5"/>`;
+   s+=`<circle class="r" cx="200" cy="152" r="62"/>`;
+   s+=`<rect class="r" x="150" y="86" width="100" height="16" rx="6"/><rect class="r" x="166" y="38" width="68" height="52" rx="6"/>`;
+   s+=`<path class="r" d="M148,205 Q200,232 252,205 L258,222 Q200,250 142,222 Z"/>`;
+   s+=poly([[200,160],[248,172],[200,178]]);
+   s+=eyes(178,222,140,7)+`<circle cx="200" cy="258" r="6" fill="${K}"/><circle cx="200" cy="290" r="6" fill="${K}"/><circle cx="200" cy="320" r="6" fill="${K}"/>`;
+   return {n:'눈사람',s};
+ },
+ snowflake:g=>{
+   let s='';
+   for(let k=0;k<6;k++){
+     s+=`<g transform="rotate(${k*60} 200 200)"><rect class="r" x="192" y="62" width="16" height="138" rx="8"/>
+     <path d="M200,100 L172,76 M200,100 L228,76 M200,140 L170,116 M200,140 L230,116" fill="none" stroke-width="4"/></g>`;}
+   s+=`<circle class="r" cx="200" cy="200" r="28"/>`;
+   s+=sparkle(80,90)+sparkle(320,95,0.9)+sparkle(90,320,0.9)+sparkle(315,315);
+   return {n:'눈송이',s};
+ },
+ earth:g=>{
+   let s='';
+   s+=star(70,80,18,8)+star(330,90,15,6)+sparkle(340,320)+sparkle(60,300,0.9);
+   s+=`<circle class="r" cx="200" cy="205" r="125"/>`;
+   s+=`<path class="r" d="M135,120 Q180,100 205,125 Q215,155 185,165 Q150,175 128,155 Q118,132 135,120 Z"/>`;
+   s+=`<path class="r" d="M245,175 Q290,165 305,200 Q310,240 275,250 Q240,250 235,215 Q232,188 245,175 Z"/>`;
+   s+=`<path class="r" d="M140,240 Q175,232 185,262 Q188,292 158,295 Q128,290 128,262 Q130,245 140,240 Z"/>`;
+   s+=eyes(172,232,190,8)+smile(200,225,13);
+   return {n:'지구',s};
+ },
+ rose:g=>{
+   let s=deco(g)+groundEl(345);
+   s+=`<path d="M200,232 Q192,290 202,345" fill="none" stroke-width="6"/>`;
+   s+=`<path d="M212,278 L230,264" fill="none" stroke-width="4"/>`;
+   s+=`<ellipse class="r" cx="160" cy="302" rx="34" ry="14" transform="rotate(-30 160 302)"/><ellipse class="r" cx="242" cy="312" rx="34" ry="14" transform="rotate(28 242 312)"/>`;
+   s+=`<circle class="r" cx="200" cy="150" r="85"/>`;
+   s+=`<circle class="r" cx="207" cy="157" r="55"/><circle class="r" cx="212" cy="162" r="28"/>`;
+   s+=`<path d="M200,65 Q160,80 145,120 M115,150 Q125,195 160,222" fill="none" stroke-width="4"/>`;
+   return {n:'장미',s};
+ },
+ blossom:g=>{
+   let s=deco(g);
+   s+=`<path d="M55,320 Q160,240 340,90" fill="none" stroke-width="9"/>`;
+   s+=`<path d="M160,255 Q185,270 195,295 M255,160 Q280,172 292,195" fill="none" stroke-width="6"/>`;
+   [[150,230,1],[280,130,0.9],[210,285,0.85]].forEach(f=>{
+     for(let k=0;k<5;k++){const a=(k*72-90)*Math.PI/180;
+       const px=f[0]+Math.cos(a)*26*f[2], py=f[1]+Math.sin(a)*26*f[2];
+       s+=`<ellipse class="r" cx="${N(px)}" cy="${N(py)}" rx="${N(14*f[2])}" ry="${N(19*f[2])}" transform="rotate(${k*72} ${N(px)} ${N(py)})"/>`;}
+     s+=`<circle class="r" cx="${f[0]}" cy="${f[1]}" r="${N(10*f[2])}"/>`;});
+   s+=`<circle class="r" cx="320" cy="230" r="10"/><circle class="r" cx="110" cy="305" r="9"/>`;
+   return {n:'벚꽃',s};
+ },
+ ginkgo:g=>{
+   let s=deco(g);
+   s+=`<path d="M200,298 Q195,330 185,362" fill="none" stroke-width="6"/>`;
+   s+=`<path class="r" d="M200,298 L88,155 Q150,58 200,103 Q250,58 312,155 Z"/>`;
+   s+=`<path d="M200,290 L130,175 M200,290 L200,120 M200,290 L270,175" fill="none" stroke-width="3.5"/>`;
+   return {n:'은행잎',s};
+ },
+ saturn:g=>{
+   let s='';
+   s+=star(75,80,17,7)+star(330,70,14,6)+star(90,320,13,5)+sparkle(340,320);
+   s+=`<ellipse class="r" cx="200" cy="205" rx="160" ry="48" transform="rotate(-18 200 205)"/>`;
+   s+=`<circle class="r" cx="200" cy="200" r="88"/>`;
+   s+=`<path d="M118,242 Q200,272 285,225" fill="none" stroke-width="4"/>`;
+   s+=eyes(172,228,185,8)+smile(200,218,12);
+   return {n:'토성',s};
+ },
+ storm:g=>{
+   let s='';
+   s+=cloudEl(200,135,2.4);
+   s+=poly([[210,205],[168,275],[198,275],[172,345],[240,258],[208,258],[238,205]]);
+   s+=`<path class="r" d="M110,235 Q120,252 110,266 Q98,252 110,235 Z"/><path class="r" d="M290,240 Q300,257 290,271 Q278,257 290,240 Z"/>`;
+   s+=eyes(160,240,130,8)+`<path d="M185,155 Q200,148 215,155" fill="none"/>`;
+   return {n:'번개구름',s};
+ },
+ bamboo:g=>{
+   let s=deco(g)+groundEl(352);
+   [[130,0],[200,-15],[270,8]].forEach(b=>{
+     const x=b[0];
+     s+=`<rect class="r" x="${x-16}" y="${70+b[1]}" width="32" height="${282-b[1]}" rx="10"/>`;
+     for(let y=130;y<330;y+=65)s+=`<path d="M${x-16},${y+b[1]} L${x+16},${y+b[1]}" fill="none" stroke-width="4"/>`;
+   });
+   s+=`<ellipse class="r" cx="95" cy="105" rx="34" ry="11" transform="rotate(-35 95 105)"/><ellipse class="r" cx="315" cy="130" rx="34" ry="11" transform="rotate(30 315 130)"/><ellipse class="r" cx="235" cy="48" rx="34" ry="11" transform="rotate(-20 235 48)"/>`;
+   return {n:'대나무',s};
+ },
+};
+
+/* ================= 공주와 마법 ================= */
+const MAG={
+ crown:g=>{
+   let s=deco(g);
+   const np=g()<0.5?3:4;
+   let pts=`M80,255 L80,140 `;
+   if(np===3)pts+=`L145,205 L200,108 L255,205 L320,140 `;
+   else pts+=`L133,195 L172,125 L200,190 L228,125 L267,195 L320,140 `;
+   s+=`<path class="r" d="${pts}L320,255 Z"/>`;
+   s+=`<rect class="r" x="72" y="252" width="256" height="58" rx="12"/>`;
+   s+=`<circle class="r" cx="130" cy="281" r="17"/><circle class="r" cx="200" cy="281" r="17"/><circle class="r" cx="270" cy="281" r="17"/>`;
+   if(np===3)s+=`<circle class="r" cx="200" cy="105" r="14"/>`;
+   s+=`<circle class="r" cx="80" cy="137" r="11"/><circle class="r" cx="320" cy="137" r="11"/>`;
+   return {n:'왕관',s};
+ },
+ castle:g=>{
+   let s='';
+   if(g()<0.7)s+=cloudEl(R(g,60,100),R(g,60,90),R(g,0.7,1));
+   if(g()<0.5)s+=star(R(g,330,360),R(g,55,80),16,7);
+   s+=groundEl(352);
+   s+=`<rect class="r" x="78" y="165" width="72" height="187"/>`;
+   s+=`<rect class="r" x="250" y="165" width="72" height="187"/>`;
+   s+=poly([[68,165],[114,88],[160,165]])+poly([[240,165],[286,88],[332,165]]);
+   s+=`<path d="M114,88 L114,58 L146,66 L114,74" fill="none" stroke-width="4"/>`;
+   s+=`<path d="M286,88 L286,58 L318,66 L286,74" fill="none" stroke-width="4"/>`;
+   s+=`<rect class="r" x="150" y="225" width="100" height="127"/>`;
+   s+=`<path d="M150,245 L250,245" fill="none" stroke-width="4"/>`;
+   s+=`<path class="r" d="M172,352 L172,300 A28,28 0 0 1 228,300 L228,352 Z"/>`;
+   s+=`<path class="r" d="M100,205 L100,190 A14,14 0 0 1 128,190 L128,205 Z"/>`;
+   s+=`<path class="r" d="M272,205 L272,190 A14,14 0 0 1 300,190 L300,205 Z"/>`;
+   return {n:'성',s};
+ },
+ wand:g=>{
+   let s=deco(g);
+   s+=`<g transform="rotate(38 200 240)"><rect class="r" x="188" y="118" width="20" height="235" rx="9"/></g>`;
+   s+=`<path d="M262,132 Q290,170 278,215 M240,110 Q205,130 195,170" fill="none" stroke-width="4"/>`;
+   s+=star(255,110,R(g,55,66),R(g,23,28),5,R(g,-100,-80));
+   s+=star(120,90,20,8)+star(330,290,17,7);
+   if(g()<0.5)s+=`<circle class="r" cx="255" cy="110" r="13"/>`;
+   return {n:'요술봉',s};
+ },
+ ring:g=>{
+   let s=deco(g);
+   s+=`<circle class="r" cx="200" cy="255" r="${N(R(g,80,90))}"/><circle class="r" cx="200" cy="255" r="${N(R(g,56,63))}"/>`;
+   s+=`<path class="r" d="M158,148 L182,105 L218,105 L242,148 L200,198 Z"/>`;
+   s+=`<path d="M158,148 L242,148 M182,105 L200,148 M218,105 L200,148 M200,148 L200,198" fill="none" stroke-width="3.5"/>`;
+   s+=sparkle(120,80)+sparkle(295,75,0.8);
+   return {n:'반지',s};
+ },
+ gem:g=>{
+   let s=deco(g);
+   const cx=200,cy=215,r1=R(g,110,122);
+   const hex=[],hex2=[];
+   for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180;
+     hex.push([cx+Math.cos(a)*r1,cy+Math.sin(a)*r1]);
+     hex2.push([cx+Math.cos(a)*r1*0.55,cy+Math.sin(a)*r1*0.55]);}
+   s+=poly(hex)+poly(hex2);
+   let lines='';
+   for(let i=0;i<6;i++)lines+=`M${N(hex[i][0])},${N(hex[i][1])} L${N(hex2[i][0])},${N(hex2[i][1])} `;
+   s+=`<path d="${lines}" fill="none" stroke-width="3.5"/>`;
+   s+=sparkle(90,80)+sparkle(320,90,0.8)+sparkle(330,330,0.8);
+   return {n:'보석',s};
+ },
+ hat:g=>{
+   let s=deco(g);
+   if(g()<0.5)s+=`<path class="r" d="M338,92 A40,40 0 1 1 310,42 A32,32 0 1 0 338,92 Z"/>`;
+   s+=`<path class="r" d="M118,290 L200,${N(R(g,80,100))} L282,290 Z"/>`;
+   s+=`<path class="r" d="M140,258 L260,258 L272,285 L128,285 Z"/>`;
+   s+=`<rect class="r" x="186" y="260" width="26" height="24" rx="4"/>`;
+   s+=`<ellipse class="r" cx="200" cy="298" rx="132" ry="27"/>`;
+   s+=star(150,190,16,7)+star(240,150,13,6);
+   return {n:'마법모자',s};
+ },
+ potion:g=>{
+   let s=deco(g);
+   s+=`<rect class="r" x="180" y="92" width="40" height="26" rx="6"/>`;
+   s+=`<rect class="r" x="185" y="115" width="30" height="55"/>`;
+   s+=`<circle class="r" cx="200" cy="255" r="${N(R(g,90,100))}"/>`;
+   s+=`<path class="r" d="M115,238 A93,93 0 0 0 285,238 Z"/>`;
+   s+=`<circle class="r" cx="170" cy="280" r="12"/><circle class="r" cx="220" cy="300" r="9"/><circle class="r" cx="205" cy="260" r="7"/>`;
+   s+=sparkle(110,110)+sparkle(300,100,0.8);
+   return {n:'마법물약',s};
+ },
+ mirror:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="200" cy="185" rx="${N(R(g,100,110))}" ry="${N(R(g,125,135))}"/>`;
+   s+=`<ellipse class="r" cx="200" cy="185" rx="72" ry="98"/>`;
+   s+=`<rect class="r" x="186" y="315" width="28" height="60" rx="12"/>`;
+   s+=`<path d="M165,140 Q150,170 155,200 M182,118 Q172,128 168,140" fill="none" stroke-width="4"/>`;
+   if(g()<0.5)s+=bow(g,200,58);
+   return {n:'요술거울',s};
+ },
+ unicorn:g=>{
+   let s=deco(g);
+   s+=poly([[200,38],[178,120],[222,120]]);
+   s+=`<path d="M191,72 L216,64 M186,92 L219,84 M182,110 L221,102" fill="none" stroke-width="3.5"/>`;
+   s+=`<path class="r" d="M128,150 L142,88 L184,132 Z"/><path class="r" d="M272,150 L258,88 L216,132 Z"/>`;
+   s+=`<ellipse class="r" cx="268" cy="185" rx="30" ry="48" transform="rotate(-20 268 185)"/><ellipse class="r" cx="288" cy="240" rx="26" ry="44" transform="rotate(-28 288 240)"/><ellipse class="r" cx="296" cy="295" rx="22" ry="38" transform="rotate(-35 296 295)"/>`;
+   s+=`<circle class="r" cx="200" cy="228" r="104"/>`;
+   s+=`<ellipse class="r" cx="200" cy="278" rx="55" ry="38"/>`;
+   s+=`<ellipse cx="182" cy="285" rx="6" ry="9" fill="${K}"/><ellipse cx="218" cy="285" rx="6" ry="9" fill="${K}"/>`;
+   s+=`<circle cx="158" cy="198" r="9" fill="${K}"/><circle cx="242" cy="198" r="9" fill="${K}"/>`;
+   s+=`<path d="M144,186 L128,178 M148,177 L134,165 M256,186 L272,178 M252,177 L266,165" fill="none" stroke-width="3"/>`;
+   s+=star(112,255,14,6)+sparkle(310,120,0.9);
+   return {n:'유니콘',s};
+ },
+ dress:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M162,108 Q200,128 238,108 L228,185 L172,185 Z"/>`;
+   s+=`<path class="r" d="M172,185 L228,185 Q298,300 262,332 Q200,348 138,332 Q102,300 172,185 Z"/>`;
+   s+=`<path d="M172,240 Q200,252 228,240 M152,290 Q200,305 248,290" fill="none" stroke-width="3.5"/>`;
+   s+=`<rect class="r" x="168" y="178" width="64" height="16" rx="8"/>`;
+   s+=bow(g,200,186);
+   s+=`<path d="M162,108 Q150,122 152,138 M238,108 Q250,122 248,138" fill="none" stroke-width="4"/>`;
+   s+=sparkle(110,100)+sparkle(300,90,0.8);
+   return {n:'공주 드레스',s};
+ },
+ slipper:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="200" cy="330" rx="135" ry="24"/>`;
+   s+=`<rect class="r" x="262" y="255" width="18" height="60" rx="6"/>`;
+   s+=`<path class="r" d="M100,262 Q95,225 130,230 Q185,242 235,222 Q285,205 292,248 Q296,272 270,275 L122,282 Q100,278 100,262 Z"/>`;
+   s+=`<path d="M108,240 Q160,255 225,238" fill="none" stroke-width="3.5"/>`;
+   s+=heartEl(120,236,0.8);
+   s+=sparkle(95,120)+sparkle(305,105,0.9)+star(320,170,15,6);
+   return {n:'유리구두',s};
+ },
+ carriage:g=>{
+   let s=deco(g);
+   s+=`<path d="M200,102 Q198,80 216,72 Q232,66 234,80" fill="none" stroke-width="5"/>`;
+   s+=`<circle class="r" cx="200" cy="200" r="98"/>`;
+   s+=`<path d="M166,108 Q142,200 166,290 M234,108 Q258,200 234,290" fill="none" stroke-width="4"/>`;
+   s+=`<ellipse class="r" cx="200" cy="215" rx="30" ry="46"/><circle cx="212" cy="218" r="4.5" fill="${K}"/>`;
+   s+=`<circle class="r" cx="130" cy="320" r="34"/><circle class="r" cx="130" cy="320" r="13"/>`;
+   s+=`<circle class="r" cx="270" cy="320" r="34"/><circle class="r" cx="270" cy="320" r="13"/>`;
+   s+=star(90,120,16,7)+sparkle(320,110,0.9);
+   return {n:'호박마차',s};
+ },
+ book:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M200,135 Q140,108 72,128 L72,300 Q140,280 200,308 Z"/>`;
+   s+=`<path class="r" d="M200,135 Q260,108 328,128 L328,300 Q260,280 200,308 Z"/>`;
+   s+=`<path d="M95,160 L172,148 M95,190 L172,178 M95,220 L172,208 M95,250 L172,238" fill="none" stroke-width="3.5"/>`;
+   s+=star(264,205,34,14);
+   s+=sparkle(300,80)+sparkle(100,70,0.9);
+   return {n:'마법책',s};
+ },
+ key:g=>{
+   let s=deco(g);
+   s+=`<circle class="r" cx="130" cy="180" r="62"/><circle class="r" cx="130" cy="180" r="30"/>`;
+   s+=`<rect class="r" x="185" y="168" width="150" height="26" rx="10"/>`;
+   s+=`<rect class="r" x="290" y="192" width="20" height="34" rx="5"/><rect class="r" x="318" y="192" width="16" height="48" rx="5"/>`;
+   s+=heartEl(130,166,0.9);
+   s+=sparkle(90,80)+sparkle(320,100,0.8)+star(280,300,16,7);
+   return {n:'황금열쇠',s};
+ },
+ necklace:g=>{
+   let s=deco(g);
+   for(let k=0;k<=8;k++){const t=k/8;
+     const x=100+200*t, y=110+(1-Math.abs(2*t-1)**2)*130;
+     s+=`<circle class="r" cx="${N(x)}" cy="${N(y)}" r="13"/>`;}
+   s+=heartEl(200,268,1.5);
+   s+=sparkle(100,300,0.9)+sparkle(300,300,0.9)+star(200,60,16,7);
+   return {n:'목걸이',s};
+ },
+ tiara:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="200" cy="302" rx="150" ry="38"/>`;
+   s+=`<path class="r" d="M75,278 Q200,218 325,278 Q200,244 75,278 Z"/>`;
+   s+=poly([[172,248],[200,158],[228,248]]);
+   s+=poly([[124,262],[136,205],[168,255]])+poly([[276,262],[264,205],[232,255]]);
+   s+=`<circle class="r" cx="200" cy="150" r="12"/><circle class="r" cx="134" cy="197" r="9"/><circle class="r" cx="266" cy="197" r="9"/>`;
+   s+=heartEl(200,272,0.7);
+   s+=sparkle(90,120)+sparkle(310,110,0.8);
+   return {n:'티아라',s};
+ },
+ lamp:g=>{
+   let s=deco(g);
+   s+=`<path d="M298,148 Q322,128 316,100 Q310,80 290,84" fill="none" stroke-width="4"/>`+star(282,66,20,8);
+   s+=`<ellipse class="r" cx="200" cy="330" rx="105" ry="20"/>`;
+   s+=`<path class="r" d="M282,235 L348,200 L302,262 Z"/>`;
+   s+=`<path class="r" d="M118,240 A85,60 0 0 1 288,240 Q280,290 200,296 Q120,290 118,240 Z"/>`;
+   s+=`<path d="M118,235 Q80,225 82,255 Q84,282 122,270" fill="none" stroke-width="5"/>`;
+   s+=`<path class="r" d="M162,208 A45,28 0 0 1 238,208 Z"/><rect class="r" x="190" y="168" width="20" height="20" rx="6"/>`;
+   return {n:'요술램프',s};
+ },
+ carpet:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M85,175 Q200,150 315,175 Q332,235 315,295 Q200,318 85,295 Q68,235 85,175 Z"/>`;
+   s+=`<path d="M105,192 Q200,172 295,192 Q308,235 295,278 Q200,296 105,278 Q92,235 105,192 Z" fill="none" stroke-width="4"/>`;
+   s+=star(200,235,40,17);
+   s+=`<path d="M92,180 L62,158 M308,180 L338,158 M92,290 L62,315 M308,290 L338,315" fill="none" stroke-width="5"/>`;
+   s+=`<circle class="r" cx="58" cy="152" r="9"/><circle class="r" cx="342" cy="152" r="9"/><circle class="r" cx="58" cy="321" r="9"/><circle class="r" cx="342" cy="321" r="9"/>`;
+   s+=sparkle(200,90)+sparkle(120,110,0.8)+sparkle(285,105,0.8);
+   return {n:'마법양탄자',s};
+ },
+ hatrabbit:g=>{
+   let s=deco(g);
+   s+=`<ellipse class="r" cx="152" cy="115" rx="22" ry="58" transform="rotate(-10 152 115)"/><ellipse class="r" cx="238" cy="113" rx="22" ry="58" transform="rotate(10 238 113)"/>`;
+   s+=`<ellipse class="r" cx="154" cy="118" rx="10" ry="38" transform="rotate(-10 154 118)"/><ellipse class="r" cx="236" cy="116" rx="10" ry="38" transform="rotate(10 236 116)"/>`;
+   s+=`<circle class="r" cx="196" cy="182" r="52"/>`;
+   s+=eyes(178,214,175,6)+`<path d="M190,194 L202,194 L196,203 Z" fill="#f48fb1"/>`;
+   s+=`<rect class="r" x="120" y="220" width="160" height="100" rx="10"/>`;
+   s+=`<ellipse class="r" cx="200" cy="220" rx="80" ry="16"/>`;
+   s+=`<rect class="r" x="120" y="276" width="160" height="20"/>`;
+   s+=`<ellipse class="r" cx="200" cy="322" rx="128" ry="24"/>`;
+   s+=sparkle(90,120)+sparkle(310,100,0.9)+star(322,255,15,6);
+   return {n:'모자 속 토끼',s};
+ },
+ fairywings:g=>{
+   let s=deco(g);
+   s+=`<path class="r" d="M192,200 Q90,80 55,135 Q45,200 185,225 Z"/>`;
+   s+=`<path class="r" d="M208,200 Q310,80 345,135 Q355,200 215,225 Z"/>`;
+   s+=`<path class="r" d="M190,228 Q110,290 130,330 Q175,340 196,248 Z"/>`;
+   s+=`<path class="r" d="M210,228 Q290,290 270,330 Q225,340 204,248 Z"/>`;
+   s+=`<ellipse class="r" cx="200" cy="222" rx="16" ry="55"/>`;
+   s+=`<circle class="r" cx="112" cy="152" r="17"/><circle class="r" cx="288" cy="152" r="17"/>`;
+   s+=sparkle(80,80)+sparkle(320,70,0.9)+sparkle(200,352,0.9)+star(90,300,14,6)+star(310,300,14,6);
+   return {n:'요정 날개',s};
+ },
+ broom:g=>{
+   let s=deco(g);
+   s+=`<g transform="rotate(-35 200 200)"><rect class="r" x="188" y="15" width="24" height="230" rx="10"/>
+   <path class="r" d="M170,245 L230,245 L262,360 L138,360 Z"/>
+   <rect class="r" x="164" y="238" width="72" height="26" rx="8"/>
+   <path d="M175,275 L168,350 M200,275 L200,352 M225,275 L232,350" fill="none" stroke-width="3.5"/></g>`;
+   s+=star(85,95,18,7)+star(320,80,14,6)+sparkle(330,300)+sparkle(70,300,0.9);
+   return {n:'마법빗자루',s};
+ },
+ throne:g=>{
+   let s=deco(g)+groundEl(358);
+   s+=`<path class="r" d="M118,320 L118,120 Q118,85 155,92 Q160,60 200,72 Q240,60 245,92 Q282,85 282,120 L282,320 Z"/>`;
+   s+=`<circle class="r" cx="200" cy="102" r="16"/>`;
+   s+=heartEl(200,158,1.1);
+   s+=`<rect class="r" x="103" y="228" width="30" height="95" rx="8"/><rect class="r" x="267" y="228" width="30" height="95" rx="8"/>`;
+   s+=`<rect class="r" x="130" y="245" width="140" height="35" rx="10"/>`;
+   s+=`<rect class="r" x="118" y="320" width="164" height="30" rx="6"/>`;
+   return {n:'왕좌',s};
+ },
+ scroll:g=>{
+   let s=deco(g);
+   s+=`<rect class="r" x="118" y="95" width="164" height="230"/>`;
+   s+=`<rect class="r" x="90" y="70" width="220" height="34" rx="17"/>`;
+   s+=`<rect class="r" x="90" y="316" width="220" height="34" rx="17"/>`;
+   s+=`<path d="M140,140 L260,140 M140,175 L260,175 M140,210 L260,210 M140,245 L225,245" fill="none" stroke-width="4"/>`;
+   s+=`<circle class="r" cx="243" cy="282" r="20"/>`+star(243,282,9,4,5,-90,`fill="${K}" stroke="none"`);
+   s+=sparkle(75,120)+sparkle(325,140,0.9);
+   return {n:'마법 두루마리',s};
+ },
+ crystal:g=>{
+   let s=deco(g);
+   s+=`<circle class="r" cx="200" cy="175" r="105"/>`;
+   s+=`<path d="M132,122 Q170,88 228,98" fill="none" stroke-width="4"/>`;
+   s+=star(200,180,38,16);
+   s+=`<path class="r" d="M128,262 L272,262 L290,300 Q200,322 110,300 Z"/>`;
+   s+=`<path class="r" d="M110,300 Q200,325 290,300 L296,330 Q200,352 104,330 Z"/>`;
+   s+=sparkle(95,90)+sparkle(310,85,0.9)+sparkle(320,320,0.8);
+   return {n:'수정구슬',s};
+ },
+};
+
+/* ================= 공룡시대 ================= */
+function dinoScene(g){let s='';if(g()<0.6)s+=sunEl(g,R(g,325,352),R(g,50,68),R(g,25,31));if(g()<0.5)s+=cloudEl(R(g,70,120),R(g,70,100),R(g,0.7,1));s+=groundEl(340);
+  if(g()<0.6)s+=`<path d="M55,340 L48,315 M62,342 L68,318 M348,342 L340,318 M356,340 L362,320" fill="none" stroke-width="4"/>`;return s;}
+function dinoSpots(g,cx,cy,n){let s='';for(let i=0;i<n;i++)s+=`<circle class="r" cx="${N(cx+R(g,-55,55))}" cy="${N(cy+R(g,-25,25))}" r="${N(R(g,8,13))}"/>`;return s;}
+const DINO={
+ bracchio:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M80,262 Q20,240 14,198 Q58,228 96,282 Z"/>`;
+   s+=`<path class="r" d="M232,242 Q262,140 250,96 L294,102 Q300,150 276,258 Z"/>`;
+   s+=`<ellipse class="r" cx="272" cy="92" rx="38" ry="27"/>`;
+   s+=`<ellipse class="r" cx="170" cy="272" rx="105" ry="62"/>`;
+   s+=`<rect class="r" x="112" y="308" width="30" height="46" rx="9"/><rect class="r" x="196" y="308" width="30" height="46" rx="9"/>`;
+   s+=dinoSpots(g,165,265,RI(g,2,4));
+   s+=`<circle cx="282" cy="85" r="7" fill="${K}"/>`+smile(292,102,9);
+   return {n:'목긴공룡',s:flipWrap(s,g()<0.3)};
+ },
+ stego:g=>{
+   let s=dinoScene(g);
+   const bx=200,by=268,brx=112,bry=64;
+   [[120,45],[165,62],[210,62],[255,45]].forEach(p=>{
+     const topy=by-bry*Math.sqrt(Math.max(0,1-((p[0]-bx)/brx)**2))+6;
+     s+=poly([[p[0]-24,topy],[p[0],topy-p[1]-24],[p[0]+24,topy]]);});
+   s+=`<path class="r" d="M300,255 Q345,255 368,285 L340,290 Q350,296 360,308 L302,300 Z"/>`;
+   s+=`<circle class="r" cx="88" cy="235" r="32"/>`;
+   s+=`<path class="r" d="M100,252 Q110,232 130,240 Z"/>`;
+   s+=`<ellipse class="r" cx="${bx}" cy="${by}" rx="${brx}" ry="${bry}"/>`;
+   s+=`<rect class="r" x="140" y="310" width="28" height="44" rx="9"/><rect class="r" x="230" y="310" width="28" height="44" rx="9"/>`;
+   s+=dinoSpots(g,200,270,RI(g,2,3));
+   s+=`<circle cx="80" cy="228" r="7" fill="${K}"/>`+smile(78,246,8);
+   return {n:'스테고',s:flipWrap(s,g()<0.3)};
+ },
+ trex:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M130,280 Q55,295 30,330 Q90,332 140,315 Z"/>`;
+   s+=`<ellipse class="r" cx="185" cy="255" rx="82" ry="98" transform="rotate(-12 185 255)"/>`;
+   s+=`<circle class="r" cx="245" cy="128" r="62"/>`;
+   s+=`<path class="r" d="M295,150 Q320,152 322,168 Q300,178 282,172 Z"/>`;
+   s+=`<path d="M245,175 L305,168" fill="none"/>`;
+   s+=`<path d="M255,176 L260,186 L266,175 M272,174 L277,184 L283,172" fill="none" stroke-width="3.5"/>`;
+   s+=`<path class="r" d="M212,232 Q240,242 238,262 Q220,268 205,258 Z"/>`;
+   s+=`<rect class="r" x="135" y="315" width="34" height="42" rx="9"/><rect class="r" x="200" y="315" width="34" height="42" rx="9"/>`;
+   s+=dinoSpots(g,180,260,RI(g,2,3));
+   s+=`<circle cx="252" cy="112" r="9" fill="${K}"/>`;
+   return {n:'티라노',s:flipWrap(s,g()<0.3)};
+ },
+ trice:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M260,300 Q320,290 355,315 L300,330 Z"/>`;
+   s+=`<ellipse class="r" cx="235" cy="278" rx="95" ry="60"/>`;
+   s+=`<rect class="r" x="195" y="310" width="28" height="44" rx="9"/><rect class="r" x="262" y="310" width="28" height="44" rx="9"/>`;
+   s+=`<circle class="r" cx="128" cy="188" r="${N(R(g,64,72))}"/>`;
+   s+=`<path class="r" d="M96,150 L82,102 L118,132 Z"/><path class="r" d="M162,150 L178,102 L142,132 Z"/>`;
+   s+=`<ellipse class="r" cx="120" cy="242" rx="52" ry="38"/>`;
+   s+=`<path class="r" d="M78,225 L52,198 L86,205 Z"/>`;
+   s+=`<circle cx="106" cy="196" r="8" fill="${K}"/>`+smile(108,250,12);
+   s+=dinoSpots(g,245,275,RI(g,1,3));
+   return {n:'트리케라',s:flipWrap(s,g()<0.3)};
+ },
+ ptero:g=>{
+   let s='';
+   if(g()<0.7)s+=sunEl(g,R(g,325,355),R(g,50,66),R(g,25,31));
+   s+=cloudEl(R(g,70,110),R(g,290,330),R(g,0.8,1.1))+cloudEl(R(g,290,335),R(g,310,340),R(g,0.7,1));
+   s+=`<path class="r" d="M192,205 Q95,95 42,140 Q92,178 182,240 Z"/>`;
+   s+=`<path class="r" d="M208,205 Q305,95 358,140 Q308,178 218,240 Z"/>`;
+   s+=`<ellipse class="r" cx="200" cy="228" rx="42" ry="68"/>`;
+   s+=`<circle class="r" cx="200" cy="142" r="32"/>`;
+   s+=`<path class="r" d="M222,128 L288,100 L232,158 Z"/>`;
+   s+=`<path class="r" d="M186,116 L172,80 L204,112 Z"/>`;
+   s+=`<circle cx="196" cy="136" r="7" fill="${K}"/>`;
+   return {n:'하늘공룡',s:flipWrap(s,g()<0.35)};
+ },
+ egg:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M200,80 C265,80 302,165 302,235 C302,305 258,345 200,345 C142,345 98,305 98,235 C98,165 135,80 200,80 Z"/>`;
+   s+=`<path d="M118,225 L148,210 L172,232 L200,208 L230,232 L258,210 L282,228" fill="none" stroke-width="4"/>`;
+   s+=dinoSpots(g,200,290,RI(g,2,4));
+   s+=sparkle(70,100)+sparkle(330,110,0.8);
+   return {n:'공룡알',s};
+ },
+ volcano:g=>{
+   let s='';
+   if(g()<0.6)s+=sunEl(g,R(g,45,70),R(g,52,70),R(g,25,31));
+   s+=cloudEl(200,72,R(g,1,1.3))+cloudEl(275,95,0.8);
+   s+=groundEl(345);
+   s+=`<path class="r" d="M55,345 L158,128 Q200,112 242,128 L345,345 Z"/>`;
+   s+=`<path class="r" d="M155,130 Q200,112 245,130 Q252,162 228,158 Q238,198 210,190 Q212,225 188,212 Q175,235 162,200 Q148,175 158,158 Q145,148 155,130 Z"/>`;
+   return {n:'화산',s};
+ },
+ baby:g=>{
+   let s=dinoScene(g);
+   s+=`<ellipse class="r" cx="200" cy="215" rx="88" ry="95"/>`;
+   s+=`<path class="r" d="M155,150 L138,112 L172,130 Z"/><path class="r" d="M245,150 L262,112 L228,130 Z"/>`;
+   s+=`<ellipse class="r" cx="148" cy="255" rx="22" ry="14" transform="rotate(30 148 255)"/><ellipse class="r" cx="252" cy="255" rx="22" ry="14" transform="rotate(-30 252 255)"/>`;
+   s+=`<path class="r" d="M112,288 L128,258 L148,282 L170,256 L192,282 L214,256 L236,282 L256,256 L274,282 L288,288 Q290,345 200,352 Q110,345 112,288 Z"/>`;
+   s+=eyes(168,232,195,11)+smile(200,225,14)+cheeks(g,138,262,212);
+   return {n:'아기공룡',s};
+ },
+ ankylo:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M92,268 Q40,255 28,225 Q60,235 96,252 Z"/>`;
+   s+=`<circle class="r" cx="42" cy="215" r="26"/>`;
+   s+=`<circle class="r" cx="318" cy="228" r="34"/>`;
+   [[118,238],[160,222],[205,215],[250,222],[290,240]].forEach(p=>{
+     s+=`<circle class="r" cx="${p[0]}" cy="${p[1]}" r="16"/>`;});
+   s+=`<ellipse class="r" cx="200" cy="272" rx="118" ry="56"/>`;
+   s+=`<rect class="r" x="140" y="312" width="28" height="42" rx="9"/><rect class="r" x="235" y="312" width="28" height="42" rx="9"/>`;
+   s+=`<circle cx="328" cy="220" r="7" fill="${K}"/>`+smile(332,240,9);
+   return {n:'안킬로',s};
+ },
+ spino:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M120,262 Q130,150 200,138 Q270,150 285,262 Z"/>`;
+   s+=`<path d="M155,255 L163,182 M200,252 L200,162 M245,255 L238,182" fill="none" stroke-width="3.5"/>`;
+   s+=`<path class="r" d="M118,285 Q55,300 35,332 Q95,335 135,315 Z"/>`;
+   s+=`<ellipse class="r" cx="200" cy="288" rx="105" ry="52"/>`;
+   s+=`<circle class="r" cx="298" cy="235" r="40"/>`;
+   s+=`<path class="r" d="M328,248 Q368,252 372,266 Q350,276 322,268 Z"/>`;
+   s+=`<rect class="r" x="155" y="318" width="30" height="40" rx="9"/><rect class="r" x="225" y="318" width="30" height="40" rx="9"/>`;
+   s+=`<circle cx="305" cy="225" r="8" fill="${K}"/>`;
+   return {n:'스피노',s};
+ },
+ plesio:g=>{
+   let s='';
+   if(g()<0.7)s+=sunEl(g,340,62,28);
+   s+=bubblesEl(g,2);
+   s+=`<ellipse class="r" cx="235" cy="272" rx="100" ry="48"/>`;
+   s+=`<path class="r" d="M158,262 Q118,190 148,112 L186,120 Q162,192 200,258 Z"/>`;
+   s+=`<ellipse class="r" cx="162" cy="102" rx="34" ry="23"/>`;
+   s+=`<path class="r" d="M0,318 Q100,305 200,318 Q300,330 400,315 L400,400 L0,400 Z"/>`;
+   s+=`<circle cx="156" cy="96" r="7" fill="${K}"/>`+smile(148,110,8);
+   return {n:'수장룡',s};
+ },
+ mammoth:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M95,205 Q65,262 92,312 Q104,322 114,310 Q96,265 122,220 Z"/>`;
+   s+=`<ellipse class="r" cx="222" cy="235" rx="118" ry="92"/>`;
+   s+=`<circle class="r" cx="120" cy="182" r="55"/>`;
+   s+=`<ellipse class="r" cx="162" cy="148" rx="20" ry="26" transform="rotate(-20 162 148)"/>`;
+   s+=`<path d="M112,258 Q150,296 198,296 Q150,308 104,272" fill="none" stroke-width="5"/>`;
+   s+=`<rect class="r" x="165" y="305" width="32" height="50" rx="9"/><rect class="r" x="255" y="305" width="32" height="50" rx="9"/>`;
+   s+=`<path d="M125,320 Q160,336 200,326 M228,322 Q265,338 302,326" fill="none" stroke-width="4"/>`;
+   s+=`<circle cx="110" cy="172" r="8" fill="${K}"/>`;
+   return {n:'매머드',s};
+ },
+ ammonite:g=>{
+   let s=bubblesEl(g,2)+sandEl();
+   s+=`<path d="M120,205 Q80,215 70,240 M122,225 Q95,245 95,268 M130,242 Q112,262 118,285" fill="none" stroke-width="5"/>`;
+   s+=`<circle class="r" cx="215" cy="205" r="98"/><circle class="r" cx="222" cy="212" r="66"/><circle class="r" cx="228" cy="218" r="38"/><circle class="r" cx="232" cy="222" r="16"/>`;
+   let ln='';
+   for(let k=0;k<7;k++){const a=(k*40+10)*Math.PI/180;
+     ln+=`M${N(215+Math.cos(a)*66)},${N(205+Math.sin(a)*66)} L${N(215+Math.cos(a)*98)},${N(205+Math.sin(a)*98)} `;}
+   s+=`<path d="${ln}" fill="none" stroke-width="3.5"/>`;
+   s+=`<circle cx="152" cy="192" r="6" fill="${K}"/>`+smile(158,212,7);
+   return {n:'암모나이트',s};
+ },
+ parasaur:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M232,128 Q285,72 320,65 Q332,90 292,120 Q262,138 240,150 Z"/>`;
+   s+=`<path class="r" d="M120,285 Q55,300 35,330 Q95,335 138,315 Z"/>`;
+   s+=`<path class="r" d="M225,240 Q235,160 252,126 L290,140 Q272,180 262,255 Z"/>`;
+   s+=`<ellipse class="r" cx="195" cy="272" rx="95" ry="62"/>`;
+   s+=`<ellipse class="r" cx="262" cy="122" rx="42" ry="30" transform="rotate(-15 262 122)"/>`;
+   s+=`<path class="r" d="M295,132 Q325,140 329,152 Q308,162 288,150 Z"/>`;
+   s+=`<rect class="r" x="140" y="312" width="30" height="44" rx="9"/><rect class="r" x="220" y="312" width="30" height="44" rx="9"/>`;
+   s+=`<circle cx="262" cy="112" r="7" fill="${K}"/>`;
+   return {n:'파라사우',s};
+ },
+ saber:g=>({n:'검치호랑이',s:face(g,(g2,hr,hy)=>{
+   const ex=hr*0.72, ey=hy-hr*0.72;
+   return `<circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="32"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="32"/>
+   <circle class="r" cx="${N(200-ex)}" cy="${N(ey)}" r="15"/><circle class="r" cx="${N(200+ex)}" cy="${N(ey)}" r="15"/>`;
+ },{after:(g2,hr,hy)=>`<path d="M${N(200-hr+6)},${hy-26} L${N(200-hr+38)},${hy-14} L${N(200-hr+6)},${hy-2} Z" fill="${K}" stroke="none"/>
+   <path d="M${N(200+hr-6)},${hy-26} L${N(200+hr-38)},${hy-14} L${N(200+hr-6)},${hy-2} Z" fill="${K}" stroke="none"/>`,
+   nose:`<path d="M188,250 L212,250 L200,264 Z" fill="#f48fb1"/>`,
+   mouth:`<path d="M200,264 L200,276 M200,276 Q186,288 172,280 M200,276 Q214,288 228,280" fill="none"/>
+   <path d="M176,286 L172,332 L190,290 Z" fill="#fff"/><path d="M224,286 L228,332 L210,290 Z" fill="#fff"/>`})}),
+ footprint:g=>{
+   let s=dinoScene(g);
+   s+=`<ellipse class="r" cx="200" cy="238" rx="75" ry="66"/>`;
+   s+=`<ellipse class="r" cx="128" cy="142" rx="28" ry="48" transform="rotate(-18 128 142)"/>`;
+   s+=`<ellipse class="r" cx="200" cy="118" rx="28" ry="50"/>`;
+   s+=`<ellipse class="r" cx="272" cy="142" rx="28" ry="48" transform="rotate(18 272 142)"/>`;
+   s+=`<ellipse class="r" cx="70" cy="330" rx="20" ry="16"/><ellipse class="r" cx="332" cy="88" rx="20" ry="16"/>`;
+   return {n:'공룡 발자국',s};
+ },
+ fern:g=>{
+   let s=dinoScene(g);
+   [[200,1],[124,0.75],[280,0.75]].forEach(f=>{
+     const x=f[0], sc=f[1];
+     s+=`<path d="M${x},345 Q${N(x-8*sc)},250 ${N(x+4*sc)},${N(345-195*sc)}" fill="none" stroke-width="6"/>`;
+     for(let k=0;k<5;k++){const y=330-k*36*sc;
+       s+=`<ellipse class="r" cx="${N(x-24*sc)}" cy="${N(y-10)}" rx="${N(27*sc)}" ry="9" transform="rotate(-28 ${N(x-24*sc)} ${N(y-10)})"/>
+       <ellipse class="r" cx="${N(x+24*sc)}" cy="${N(y-20)}" rx="${N(27*sc)}" ry="9" transform="rotate(28 ${N(x+24*sc)} ${N(y-20)})"/>`;}
+   });
+   return {n:'고사리',s};
+ },
+ meteor:g=>{
+   let s='';
+   s+=star(70,290,16,7)+star(330,320,13,6)+sparkle(60,60,0.9);
+   s+=`<path class="r" d="M258,142 Q360,55 385,20 Q350,95 302,185 Z"/>`;
+   s+=`<path class="r" d="M235,170 Q330,95 368,60 Q330,140 288,215 Z"/>`;
+   s+=`<circle class="r" cx="205" cy="245" r="100"/>`;
+   s+=`<circle class="r" cx="172" cy="215" r="24"/><circle class="r" cx="248" cy="262" r="18"/><circle class="r" cx="185" cy="300" r="14"/>`;
+   return {n:'운석',s};
+ },
+ cave:g=>{
+   let s=dinoScene(g);
+   s+=`<path class="r" d="M55,345 Q40,180 160,155 Q290,140 330,250 Q345,345 330,345 Z"/>`;
+   s+=`<path class="r" d="M120,345 L120,272 A55,58 0 0 1 230,272 L230,345 Z"/>`;
+   s+=`<path d="M282,332 L318,308 M282,308 L318,332" fill="none" stroke-width="6"/>`;
+   s+=`<path class="r" d="M285,303 Q300,258 315,303 Q308,318 300,310 Q292,318 285,303 Z"/>`;
+   return {n:'공룡 동굴',s};
+ },
+};
+
+/* ================= 카테고리 정의 ================= */
+const CATS=[
+ {name:'동물친구들',emo:'🐶',subs:[A.dog,A.cat,A.tiger,A.leopard,A.lion,A.panda,A.bear,A.koala,A.rabbit,A.mouse,A.hamster,A.squirrel,A.fox,A.wolf,A.raccoon,A.pig,A.cow,A.sheep,A.goat,A.horse,A.deer,A.llama,A.elephant,A.giraffe,A.hippo,A.gorilla,A.monkey,A.frog,A.hedgehog,A.bat,A.kangaroo,A.otter,A.penguin,A.chick,A.duck]},
+ {name:'바다나라',emo:'🐠',subs:[SEA.fish,SEA.clown,SEA.puffer,SEA.shark,SEA.whale,SEA.dolphin,SEA.ray,SEA.octopus,SEA.squid,SEA.crab,SEA.shrimp,SEA.lobster,SEA.turtle,SEA.jelly,SEA.starfish,SEA.seahorse,SEA.seal,SEA.urchin,SEA.shell,SEA.conch,SEA.coral,SEA.treasure,SEA.sailboat,SEA.submarine,SEA.lighthouse]},
+ {name:'새와 곤충',emo:'🦋',subs:[BUG.butterfly,BUG.bee,BUG.ladybug,BUG.dragonfly,BUG.ant,BUG.spider,BUG.stag,BUG.rhinobeetle,BUG.cicada,BUG.grasshopper,BUG.firefly,BUG.snail,BUG.caterpillar,BUG.bird,BUG.parrot,BUG.owl,BUG.swan,BUG.flamingo,BUG.peacock,BUG.chicken,BUG.ostrich,BUG.toucan,BUG.hummingbird]},
+ {name:'랜드마크',emo:'🗼',subs:[LAND.eiffel,LAND.bigben,LAND.pisa,LAND.liberty,LAND.pyramid,LAND.sphinx,LAND.windmill,LAND.namsan,LAND.lotte,LAND.cheom,LAND.hanok,LAND.gate,LAND.arch,LAND.colosseum,LAND.opera,LAND.bridge,LAND.taj,LAND.wall,LAND.moai,LAND.ferris,LAND.carousel,LAND.fountain]},
+ {name:'맛있는 간식',emo:'🍦',subs:[FOOD.icecream,FOOD.cupcake,FOOD.donut,FOOD.cake,FOOD.macaron,FOOD.pancake,FOOD.apple,FOOD.strawberry,FOOD.watermelon,FOOD.lollipop,FOOD.candy,FOOD.choco,FOOD.banana,FOOD.grapes,FOOD.orange,FOOD.lemon,FOOD.cherry,FOOD.pineapple,FOOD.peach,FOOD.pizza,FOOD.burger,FOOD.hotdog,FOOD.fries,FOOD.popcorn,FOOD.cookie,FOOD.cotton,FOOD.juice,FOOD.pudding,FOOD.bungeoppang,FOOD.onigiri]},
+ {name:'자연',emo:'🌈',subs:[NAT.flower,NAT.sunflower,NAT.tulip,NAT.rose,NAT.blossom,NAT.tree,NAT.palm,NAT.cactus,NAT.bamboo,NAT.mushroom,NAT.clover,NAT.maple,NAT.ginkgo,NAT.rainbow,NAT.suncloud,NAT.moon,NAT.bigstar,NAT.saturn,NAT.rain,NAT.storm,NAT.snowman,NAT.snowflake,NAT.mountain,NAT.earth]},
+ {name:'공주와 마법',emo:'👑',subs:[MAG.crown,MAG.tiara,MAG.unicorn,MAG.dress,MAG.slipper,MAG.carriage,MAG.wand,MAG.book,MAG.scroll,MAG.ring,MAG.necklace,MAG.gem,MAG.key,MAG.hat,MAG.hatrabbit,MAG.potion,MAG.mirror,MAG.crystal,MAG.lamp,MAG.carpet,MAG.broom,MAG.fairywings,MAG.throne,MAG.castle]},
+ {name:'공룡시대',emo:'🦕',subs:[DINO.bracchio,DINO.trex,DINO.stego,DINO.trice,DINO.ankylo,DINO.spino,DINO.parasaur,DINO.ptero,DINO.plesio,DINO.baby,DINO.egg,DINO.mammoth,DINO.saber,DINO.footprint,DINO.fern,DINO.meteor,DINO.cave,DINO.volcano,DINO.ammonite]},
+];
+const picCache={};
+function getPics(ci){
+  if(picCache[ci])return picCache[ci];
+  const pics=CATS[ci].subs.map((sub,i)=>{
+    const g=rng32(ci*7919+i*104729+13);
+    const r=sub(g);
+    return {n:r.n, s:`<g ${G} fill="#fff">${BG}${r.s}</g>`};
+  });
+  picCache[ci]=pics;
+  return pics;
+}
+
+/* ================= 상태 & 요소 ================= */
+const COLORS=['#e53935','#f06292','#ff8ab5','#fb8c00','#ffb74d','#fdd835','#fff59d',
+'#aed581','#43a047','#26a69a','#4fc3f7','#1e88e5','#3949ab','#8e24aa','#b39ddb',
+'#8d6e63','#d7ccc8','#90a4ae','#37474f','#ffffff'];
+let curCat=-1, curPic=-1, color=COLORS[0], tool='crayon', brush=14, undoStack=[];
+const $=s=>document.querySelector(s);
+const home=$('#home'), catview=$('#catview'), editor=$('#editor'),
+      stage=$('#stage'), base=$('#base'), lines=$('#lines'),
+      paint=$('#paint'), pctx=paint.getContext('2d');
+function show(sc){[home,catview,editor].forEach(x=>x.classList.remove('on'));sc.classList.add('on');}
+
+/* ================= 사운드 ================= */
+let AC=null;
+function ac(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} }
+  if(AC&&AC.state==='suspended')AC.resume(); return AC; }
+function beep(f,d=0.12,t='sine',gn=0.15,delay=0){
+  const a=ac(); if(!a)return;
+  const o=a.createOscillator(), v=a.createGain();
+  o.type=t; o.frequency.value=f;
+  v.gain.setValueAtTime(gn,a.currentTime+delay);
+  v.gain.exponentialRampToValueAtTime(0.001,a.currentTime+delay+d);
+  o.connect(v); v.connect(a.destination);
+  o.start(a.currentTime+delay); o.stop(a.currentTime+delay+d+0.02);
+}
+const popSnd=()=>beep(420+Math.random()*280,0.1,'triangle',0.18);
+const tada=()=>{[523,659,784,1047,1319].forEach((f,i)=>beep(f,0.32,'triangle',0.2,i*0.12));};
+
+/* ================= 홈 & 목록 ================= */
+const cats=$('#cats');
+CATS.forEach((c,i)=>{
+  const b=document.createElement('button');
+  b.className='catcard';
+  b.innerHTML=`<div class="em">${c.emo}</div><div class="nm">${c.name}</div><div class="cnt">그림 ${c.subs.length}개</div>`;
+  b.addEventListener('click',()=>{ac();openCat(i);});
+  cats.appendChild(b);
+});
+function openCat(ci){
+  curCat=ci;
+  $('#cattitle').textContent=CATS[ci].emo+' '+CATS[ci].name;
+  const list=$('#piclist');
+  list.innerHTML='';
+  const pics=getPics(ci);
+  let i=0;
+  (function chunk(){
+    const frag=document.createDocumentFragment();
+    for(let k=0;k<20&&i<pics.length;k++,i++){
+      const idx=i, p=pics[i];
+      const c=document.createElement('button');
+      c.className='card';
+      c.innerHTML=`<svg viewBox="0 0 400 400">${p.s}</svg><div class="nm">${p.n}</div>`;
+      c.addEventListener('click',()=>{ac();openPic(idx);});
+      frag.appendChild(c);
+    }
+    list.appendChild(frag);
+    if(i<pics.length)setTimeout(chunk,0);
+  })();
+  show(catview); list.scrollTop=0;
+  popSnd();
+}
+$('#b-cathome').addEventListener('click',()=>{show(home);popSnd();});
+$('#b-back').addEventListener('click',()=>{show(catview);popSnd();});
+
+/* ================= 색칠 화면 ================= */
+function openPic(pi){
+  curPic=pi; undoStack=[];
+  const p=getPics(curCat)[pi];
+  $('#picname').textContent=p.n;
+  base.innerHTML=p.s;
+  // 선 레이어: 색칠영역은 투명, 고정 요소(눈코입 등)만 보이게
+  lines.innerHTML=p.s;
+  lines.querySelectorAll('.r').forEach(el=>el.setAttribute('fill','none'));
+  pctx.clearRect(0,0,paint.width,paint.height);
+  show(editor);
+  requestAnimationFrame(fitStage);
+}
+function fitStage(){
+  const w=$('#stagewrap');
+  const s=Math.floor(Math.min(w.clientWidth,w.clientHeight))-8;
+  if(s<=0)return;
+  stage.style.width=s+'px'; stage.style.height=s+'px';
+  const prev=paint.width?paint.toDataURL():null;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  paint.width=s*dpr; paint.height=s*dpr;
+  if(prev){const im=new Image();im.onload=()=>{pctx.drawImage(im,0,0,paint.width,paint.height);};im.src=prev;}
+}
+window.addEventListener('resize',()=>{if(editor.classList.contains('on'))fitStage();});
+
+/* ============ 크레용: 선 밖으로 안 나가게 클리핑 ============ */
+function elemToPath(el){
+  const t=el.tagName.toLowerCase();
+  let p=new Path2D();
+  if(t==='path')p=new Path2D(el.getAttribute('d'));
+  else if(t==='rect'){p.rect(+el.getAttribute('x'),+el.getAttribute('y'),+el.getAttribute('width'),+el.getAttribute('height'));}
+  else if(t==='circle'){p.arc(+el.getAttribute('cx'),+el.getAttribute('cy'),+el.getAttribute('r'),0,Math.PI*2);}
+  else if(t==='ellipse'){p.ellipse(+el.getAttribute('cx'),+el.getAttribute('cy'),+el.getAttribute('rx'),+el.getAttribute('ry'),0,0,Math.PI*2);}
+  // 요소→캔버스 좌표 행렬
+  const rect=paint.getBoundingClientRect();
+  const sc=paint.width/rect.width;
+  const m=el.getScreenCTM();
+  const M=new DOMMatrix([sc,0,0,sc,-rect.left*sc,-rect.top*sc])
+    .multiply(new DOMMatrix([m.a,m.b,m.c,m.d,m.e,m.f]));
+  const q=new Path2D(); q.addPath(p,M);
+  return q;
+}
+let clipMain=null, clipSub=null;
+function buildClip(x,y){
+  clipMain=null; clipSub=null;
+  const els=document.elementsFromPoint(x,y);
+  const region=els.find(e=>e.classList&&e.classList.contains('r')&&base.contains(e));
+  if(!region)return;
+  clipMain=elemToPath(region);
+  // 이 영역보다 위에 그려진 영역들은 빼기 (evenodd)
+  const rs=[...base.querySelectorAll('.r')];
+  const above=rs.slice(rs.indexOf(region)+1);
+  if(above.length){
+    clipSub=new Path2D();
+    clipSub.rect(0,0,paint.width,paint.height);
+    above.forEach(a=>clipSub.addPath(elemToPath(a)));
+  }
+}
+let drawing=false,lx=0,ly=0;
+function cpos(e){
+  const r=paint.getBoundingClientRect();
+  return [(e.clientX-r.left)/r.width*paint.width,(e.clientY-r.top)/r.height*paint.height];
+}
+paint.addEventListener('pointerdown',e=>{
+  e.preventDefault(); ac();
+  drawing=true; [lx,ly]=cpos(e);
+  if(tool==='crayon')buildClip(e.clientX,e.clientY);
+  else {clipMain=null;clipSub=null;}
+  undoStack.push(paint.toDataURL());
+  if(undoStack.length>30)undoStack.shift();
+  drawSeg(lx,ly,lx,ly);
+  try{paint.setPointerCapture(e.pointerId);}catch(err){}
+});
+paint.addEventListener('pointermove',e=>{
+  if(!drawing)return;
+  const evs=(e.getCoalescedEvents&&e.getCoalescedEvents())||[e];
+  evs.forEach(ev=>{const [x,y]=cpos(ev);drawSeg(lx,ly,x,y);lx=x;ly=y;});
+});
+['pointerup','pointercancel'].forEach(ev=>paint.addEventListener(ev,()=>{drawing=false;}));
+function drawSeg(x1,y1,x2,y2){
+  const sc=paint.width/(parseFloat(stage.style.width)||400)*( (parseFloat(stage.style.width)||400) /400);
+  pctx.save();
+  if(clipMain){pctx.clip(clipMain); if(clipSub)pctx.clip(clipSub,'evenodd');}
+  pctx.lineCap='round'; pctx.lineJoin='round';
+  if(tool==='eraser'){
+    pctx.globalCompositeOperation='destination-out';
+    pctx.lineWidth=36*sc;
+  }else{
+    pctx.globalCompositeOperation='source-over';
+    pctx.strokeStyle=color; pctx.globalAlpha=0.88;
+    pctx.lineWidth=brush*sc;
+  }
+  pctx.beginPath(); pctx.moveTo(x1,y1); pctx.lineTo(x2,y2); pctx.stroke();
+  pctx.restore();
+  if(Math.random()<0.02)popSnd();
+}
+
+/* ================= 팔레트 & 도구 ================= */
+const pal=$('#palette');
+COLORS.forEach((c,i)=>{
+  const b=document.createElement('button');
+  b.className='sw'+(i===0?' sel':''); b.style.background=c;
+  if(c==='#ffffff')b.style.border='4px solid #ccc';
+  b.addEventListener('click',()=>{
+    color=c; document.querySelectorAll('.sw').forEach(x=>x.classList.remove('sel'));
+    b.classList.add('sel'); popSnd();
+    if(tool==='eraser')setTool('crayon');
+  });
+  pal.appendChild(b);
+});
+function setTool(t){
+  tool=t;
+  document.querySelectorAll('.tool[data-tool]').forEach(b=>b.classList.toggle('sel',b.dataset.tool===t));
+}
+document.querySelectorAll('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>{setTool(b.dataset.tool);popSnd();}));
+document.querySelectorAll('.tool[data-size]').forEach(b=>b.addEventListener('click',()=>{
+  brush=+b.dataset.size;
+  document.querySelectorAll('.tool[data-size]').forEach(x=>x.classList.remove('sel'));
+  b.classList.add('sel'); popSnd();
+  if(tool==='eraser')setTool('crayon');
+}));
+document.querySelector('.tool[data-size="14"]').classList.add('sel');
+
+/* ================= 되돌리기 / 리셋 / 완성 ================= */
+$('#b-undo').addEventListener('click',()=>{
+  const d=undoStack.pop(); if(d===undefined)return; popSnd();
+  const im=new Image();
+  im.onload=()=>{pctx.save();pctx.globalCompositeOperation='source-over';pctx.globalAlpha=1;
+    pctx.clearRect(0,0,paint.width,paint.height);pctx.drawImage(im,0,0,paint.width,paint.height);pctx.restore();};
+  im.src=d;
+});
+$('#b-reset').addEventListener('click',()=>{$('#reset-ov').classList.add('on');});
+$('#b-reset-no').addEventListener('click',()=>{$('#reset-ov').classList.remove('on');});
+$('#b-reset-yes').addEventListener('click',()=>{
+  $('#reset-ov').classList.remove('on');
+  pctx.clearRect(0,0,paint.width,paint.height);
+  undoStack=[]; popSnd();
+});
+$('#b-done').addEventListener('click',()=>{
+  tada(); confettiGo();
+  setTimeout(()=>$('#done-ov').classList.add('on'),500);
+});
+$('#b-keep').addEventListener('click',()=>{$('#done-ov').classList.remove('on');popSnd();});
+$('#b-more').addEventListener('click',()=>{
+  $('#done-ov').classList.remove('on'); show(catview); popSnd();
+});
+
+/* ================= 콘페티 ================= */
+const cf=$('#confetti'), cctx=cf.getContext('2d');
+function confettiGo(){
+  cf.width=innerWidth; cf.height=innerHeight;
+  const ps=[]; const CC=['#e53935','#fb8c00','#fdd835','#43a047','#4fc3f7','#8e24aa','#f06292'];
+  for(let i=0;i<130;i++)ps.push({
+    x:Math.random()*cf.width, y:-20-Math.random()*cf.height*0.5,
+    w:6+Math.random()*8, h:8+Math.random()*10,
+    c:CC[i%CC.length], vy:2+Math.random()*3.5, vx:(Math.random()-0.5)*2,
+    a:Math.random()*Math.PI, va:(Math.random()-0.5)*0.25});
+  let t=0;
+  (function tick(){
+    cctx.clearRect(0,0,cf.width,cf.height);
+    ps.forEach(p=>{
+      p.x+=p.vx; p.y+=p.vy; p.a+=p.va;
+      cctx.save(); cctx.translate(p.x,p.y); cctx.rotate(p.a);
+      cctx.fillStyle=p.c; cctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); cctx.restore();
+    });
+    if(++t<240)requestAnimationFrame(tick);
+    else cctx.clearRect(0,0,cf.width,cf.height);
+  })();
+}
+
+/* ================= 저장(PNG) ================= */
+$('#b-save').addEventListener('click',()=>{
+  const S=1000;
+  const out=document.createElement('canvas'); out.width=S; out.height=S;
+  const octx=out.getContext('2d');
+  octx.fillStyle='#fff'; octx.fillRect(0,0,S,S);
+  const ser=el=>{
+    const x=new XMLSerializer().serializeToString(el);
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x);
+  };
+  const im1=new Image();
+  im1.onload=()=>{
+    octx.drawImage(im1,0,0,S,S);
+    if(paint.width)octx.drawImage(paint,0,0,S,S);
+    const im2=new Image();
+    im2.onload=()=>{
+      octx.drawImage(im2,0,0,S,S);
+      const a=document.createElement('a');
+      a.download='색칠공부_'+$('#picname').textContent+'.png';
+      a.href=out.toDataURL('image/png');
+      document.body.appendChild(a); a.click(); a.remove();
+      popSnd();
+    };
+    im2.src=ser(lines);
+  };
+  im1.src=ser(base);
+});
+
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+
+/* PWA: 홈 화면 설치 + 오프라인 (https로 열었을 때만 동작) */
+if('serviceWorker' in navigator && location.protocol==='https:'){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});
+}
+</script>
+</body>
+</html>
